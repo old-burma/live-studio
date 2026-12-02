@@ -383,6 +383,54 @@
       display: none !important;
     }
 
+    /* Phone layout (added): stage fills the screen, control panel becomes a slide-in drawer */
+    #panel-toggle { display: none; }
+
+    @media (max-width: 820px) {
+      body { padding: 0; gap: 0; }
+      #stage-wrap {
+        width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      #control-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(86vw, 330px);
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        z-index: 60;
+        transform: translateX(105%);
+        transition: transform 0.28s ease;
+      }
+      body.panel-open #control-panel { transform: none; }
+      #panel-toggle {
+        display: flex;
+        position: fixed;
+        right: 12px;
+        bottom: 108px;
+        z-index: 61;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: rgba(16, 20, 36, 0.85);
+        color: #fff;
+        font-size: 21px;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+      }
+      body.live-mode #panel-toggle,
+      body.clean-view #panel-toggle { display: none !important; }
+    }
+
     .panel-header {
       display: flex;
       align-items: center;
@@ -581,6 +629,7 @@
     </div>
   </div>
 
+  <button id="panel-toggle" aria-label="Control panel" onclick="document.body.classList.toggle('panel-open')">⚙️</button>
   <aside id="control-panel">
     <div class="panel-header">
       <h2>🎮 LIVE Studio Control</h2>

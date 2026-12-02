@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>မြန်မာ့ရိုးရာ မျက်စိမှိတ် ခေါင်းအုံးရိုက်ပွဲ 3D — TikTok LIVE Studio Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: rgba(15, 19, 30, 0.84);
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --gold: #f5c542;
+      --silver: #d8dee9;
+      --red: #ff4757;
+      --cyan: #2ed5ff;
+      --green: #2ed573;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: radial-gradient(circle at 20% 20%, #141a2e, #05070c 70%);
+      color: #f4f6fb;
+      font-family: 'Noto Sans Myanmar', 'Outfit', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 14px;
+    }
+
+    body.live-mode {
+      padding: 0;
+      gap: 0;
+      background: #000;
+    }
+
+    #stage-wrap {
+      position: relative;
+      height: calc(100vh - 28px);
+      aspect-ratio: 9 / 16;
+      max-width: 100vw;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      background: #0b0e18;
+    }
+
+    body.live-mode #stage-wrap {
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #three-canvas:active { cursor: grabbing; }
+
+    /* Top HUD */
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .title-pill {
+      align-self: center;
+      background: linear-gradient(135deg, rgba(16, 20, 34, 0.8), rgba(38, 28, 12, 0.78));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      border-radius: 999px;
+      padding: 5px 15px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+
+    .title-pill h1 {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--gold);
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+
+    .title-pill .sub {
+      font-size: 9.5px;
+      color: #e2e8f0;
+      opacity: 0.9;
+    }
+
+    /* VS Balance HUD */
+    .vs-hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+      background: rgba(10, 14, 24, 0.74);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 7px 9px;
+    }
+
+    .fighter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fighter-box.right { text-align: right; }
+
+    .f-name {
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .f-name.red { color: #ff6b81; }
+    .f-name.gold { color: #ffd32a; }
+
+    .bal-track {
+      height: 8px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .bal-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.15s ease;
+    }
+
+    .bal-fill.red { background: linear-gradient(90deg, #ff4757, #ff7f50); }
+    .bal-fill.gold { background: linear-gradient(90deg, #2ed5ff, #f5c542); margin-left: auto; }
+
+    .vs-badge {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--gold);
+      background: rgba(245, 197, 66, 0.15);
+      border: 1px solid rgba(245, 197, 66, 0.4);
+      border-radius: 8px;
+      padding: 3px 7px;
+    }
+
+    .hof-bar {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .hof-chip {
+      background: rgba(12, 16, 26, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 9.5px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hof-chip span.crown { color: var(--gold); }
+
+    /* Event Banner */
+    #event-banner {
+      position: absolute;
+      top: 146px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: linear-gradient(135deg, rgba(20, 24, 38, 0.94), rgba(45, 20, 24, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      padding: 7px 14px;
+      text-align: center;
+      min-width: 215px;
+      max-width: 88%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    #event-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    #event-banner .ev-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    #event-banner .ev-desc {
+      font-size: 10.5px;
+      color: #f1f5f9;
+      margin-top: 2px;
+    }
+
+    /* Queue Mini Box */
+    #queue-board {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 68px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 9;
+      gap: 8px;
+    }
+
+    .q-pill {
+      background: rgba(10, 14, 24, 0.65);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 9.5px;
+      color: #cbd5e1;
+      max-width: 48%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Floating Labels */
+    #label-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 8;
+    }
+
+    .fighter-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(10, 14, 24, 0.82);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+    }
+
+    .fighter-tag.peek { border-color: #f5c542; box-shadow: 0 0 12px rgba(245,197,66,0.75); }
+    .fighter-tag.dizzy { border-color: #a29bfe; background: rgba(35, 20, 60, 0.9); }
+    .fighter-tag.giant { border-color: #2ed5ff; box-shadow: 0 0 12px rgba(46,213,255,0.75); }
+
+    /* Bottom Gift Guide */
+    .hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 10px;
+      right: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      background: rgba(10, 14, 24, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 5px;
+    }
+
+    .guide-item {
+      text-align: center;
+      font-size: 9px;
+      line-height: 1.25;
+      color: #e2e8f0;
+    }
+
+    .guide-item .ic { font-size: 14px; display: block; margin-bottom: 1px; }
+    .guide-item strong { color: var(--gold); display: block; font-size: 9px; }
+
+    /* Winner Modal */
+    #winner-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(20, 16, 8, 0.7), rgba(5, 7, 12, 0.88));
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    #winner-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .winner-card {
+      width: 86%;
+      background: linear-gradient(160deg, rgba(24, 28, 44, 0.95), rgba(40, 28, 12, 0.95));
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 18px 15px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(245,197,66,0.28);
+    }
+
+    .winner-card .trophy { font-size: 42px; margin-bottom: 4px; }
+    .winner-card .w-label { font-size: 11.5px; color: var(--gold); font-weight: 700; }
+    .winner-card .w-name { font-size: 21px; font-weight: 800; color: #fff; margin: 5px 0; }
+    .winner-card .w-loser { font-size: 11px; color: #7dd3fc; margin-bottom: 6px; }
+    .winner-card .w-fortune {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #fde68a;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(245,197,66,0.3);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-top: 8px;
+    }
+    .winner-card .w-timer {
+      font-size: 10.5px;
+      color: #94a3b8;
+      margin-top: 10px;
+    }
+
+    /* Streamer Control Panel */
+    #control-panel {
+      width: 320px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+
+    body.live-mode #control-panel,
+    body.clean-view #control-panel {
+      display: none !important;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .panel-header h2 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .status-pill {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(46, 213, 115, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(46, 213, 115, 0.35);
+      font-weight: 700;
+    }
+
+    .section-box {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--silver);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f5c542, #d99b16);
+      color: #111;
+      border-color: #fde68a;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      border-color: #7dd3fc;
+    }
+
+    .btn-red {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      border-color: #fca5a5;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .btn.active-cam {
+      background: rgba(245, 197, 66, 0.25);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .glb-info {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+
+    .glb-info strong { color: var(--cyan); }
+
+    #ws-status {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    #clean-hint {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(15, 20, 32, 0.85);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      display: none;
+      cursor: pointer;
+      z-index: 40;
+    }
+
+    body.clean-view #clean-hint { display: block; }
+    body.live-mode #clean-hint { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="three-canvas"></canvas>
+    <div id="label-layer"></div>
+
+    <div class="hud-top">
+      <div class="title-pill">
+        <h1>မြန်မာ့ရိုးရာ မျက်စိမှိတ် ခေါင်းအုံးရိုက်ပွဲ 3D</h1>
+        <div class="sub">2027 Festival • Three.js + Mixamo Motion Ready</div>
+      </div>
+
+      <div class="vs-hud">
+        <div class="fighter-box left">
+          <div class="f-name red" id="hud-left-name">🔴 Ko Ko</div>
+          <div class="bal-track"><div class="bal-fill red" id="hud-left-bar" style="width:100%"></div></div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="fighter-box right">
+          <div class="f-name gold" id="hud-right-name">🟡 Su Su</div>
+          <div class="bal-track"><div class="bal-fill gold" id="hud-right-bar" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <div class="hof-bar" id="hof-bar">
+        <div class="hof-chip"><span class="crown">👑</span> ဝါးတန်းဘုရင် မရှိသေးပါ</div>
+      </div>
+    </div>
+
+    <div id="event-banner">
+      <div class="ev-title" id="ev-title">👀 မျက်စိခိုးကြည့် Smash!</div>
+      <div class="ev-desc" id="ev-desc">တစ်ချက်တည်းနဲ့ ငှက်မွှေးတွေ ဖွာထွက်သွားပြီ!</div>
+    </div>
+
+    <div id="queue-board">
+      <div class="q-pill" id="q-left">🔴 စောင့်ဆိုင်း: Kyaw Gyi, Aung Aung</div>
+      <div class="q-pill" id="q-right">🟡 စောင့်ဆိုင်း: May Thu, Hnin Wai</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="guide-grid">
+        <div class="guide-item"><span class="ic">❤️</span><strong>Like</strong>ခေါင်းအုံးရိုက်မယ်</div>
+        <div class="guide-item"><span class="ic">🌹</span><strong>Rose</strong>မျက်စိခိုးကြည့်ရိုက်</div>
+        <div class="guide-item"><span class="ic">🍦</span><strong>Ice Cream</strong>မူးအောင်လှည့် Troll</div>
+        <div class="guide-item"><span class="ic">🍩</span><strong>Donut</strong>ရေပက် + ခေါင်းအုံးကြီး</div>
+      </div>
+    </div>
+
+    <div id="winner-overlay">
+      <div class="winner-card">
+        <div class="trophy">🛌🏆💦</div>
+        <div class="w-label">ဝါးတန်းပေါ်က အနိုင်ရရှိသူ!</div>
+        <div class="w-name" id="winner-name">Ko Ko</div>
+        <div class="w-loser" id="winner-loser">💦 Su Su ရေကန်ထဲ ဗိုင်းခနဲ ပြုတ်ကျသွားပြီ!</div>
+        <div class="w-fortune" id="winner-fortune">၂၀၂၇ မှာ ပြိုင်ဘက်တိုင်းကို အလဲထိုးပြီး အောင်မြင်မှုသရဖူ ဆောင်းရမယ့်နှစ်!</div>
+        <div class="w-timer" id="winner-timer">နောက်စိန်ခေါ်သူ တက်လာရန် 4 စက္ကန့်...</div>
+      </div>
+    </div>
+  </div>
+
+  <aside id="control-panel">
+    <div class="panel-header">
+      <h2>🎮 LIVE Studio Control</h2>
+      <span class="status-pill" id="model-badge">3D Procedural</span>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">1. TikTok LIVE Studio Link</div>
+      <button class="btn btn-gold" id="btn-copy-live">📋 Copy LIVE Link (?live=1)</button>
+      <label class="toggle-row">
+        <span>Auto-Demo ပိတ်ထားမယ် (demo=0)</span>
+        <input type="checkbox" id="chk-live-nodemo" checked />
+      </label>
+      <button class="btn" id="btn-clean-view">👁️ Clean View (H)</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">2. Mixamo 3D Character (.GLB)</div>
+      <div class="glb-info" id="glb-status">
+        <strong>Auto-Check:</strong> <code>./models/fighter.glb</code> မတွေ့သေးပါ — လက်ရှိ 3D မျက်စိစည်း ခေါင်းအုံးရိုက်သမားဖြင့် ပြသနေပါသည်။
+      </div>
+      <input type="file" id="glb-file-input" accept=".glb,.gltf" style="display:none" />
+      <button class="btn btn-cyan" id="btn-load-glb">📂 Test Local .GLB File</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">3. Camera Angle</div>
+      <div class="btn-grid-3">
+        <button class="btn active-cam" data-cam="action">Action</button>
+        <button class="btn" data-cam="side">Side</button>
+        <button class="btn" data-cam="wide">Wide</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">4. Test TikTok Events</div>
+      <div class="btn-grid">
+        <button class="btn" id="btn-like">❤️ Like ရိုက် (Space)</button>
+        <button class="btn" id="btn-rose">🌹 ခိုးကြည့်ရိုက် (R)</button>
+        <button class="btn" id="btn-dizzy">🍦 မူးအောင်လှည့် (T)</button>
+        <button class="btn" id="btn-water">🍩 ရေပက် Troll (W)</button>
+      </div>
+      <button class="btn btn-red" id="btn-thunder">⚡ မိုးကြိုးခေါင်းအုံး Finisher (G)</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">5. Settings & TikFinity</div>
+      <label class="toggle-row">
+        <span>Auto-Demo (အလိုအလျောက်စမ်း)</span>
+        <input type="checkbox" id="chk-demo" checked />
+      </label>
+      <label class="toggle-row">
+        <span>အသံဖွင့်မယ် (Web Audio)</span>
+        <input type="checkbox" id="chk-sound" checked />
+      </label>
+      <div id="ws-status">TikFinity WS: Standby (URL တွင် ?ws=ws://localhost:21213 ထည့်နိုင်)</div>
+      <button class="btn" id="btn-reset">🔄 ပွဲအသစ်ပြန်စမယ်</button>
+    </div>
+  </aside>
+
+  <button id="clean-hint">Control ပြန်ဖွင့်ရန် (H)</button>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+
+    // --- URL Params ---
+    const params = new URLSearchParams(window.location.search);
+    const isLiveMode = params.get('live') === '1';
+    const paramDemo = params.get('demo');
+    const paramMute = params.get('mute') === '1';
+    const wsUrl = params.get('ws') || '';
+
+    if (isLiveMode) document.body.classList.add('live-mode');
+
+    // --- State ---
+    let soundEnabled = !paramMute;
+    let demoEnabled = paramDemo !== null ? paramDemo === '1' : !isLiveMode;
+    let camMode = 'action';
+    let roundActive = true;
+    let roundResetTimer = 0;
+    let camDragAngle = 0;
+    let isDragging = false;
+    let lastDragX = 0;
+    let cameraShake = 0;
+
+    const BEAM_Y = 2.6;
+    const DEMO_LEFT = ['Ko Ko', 'Kyaw Gyi', 'Aung Aung', 'Min Khant', 'Zin Ko', 'Htet Lin'];
+    const DEMO_RIGHT = ['Su Su', 'May Thu', 'Hnin Wai', 'Thandar', 'Phyu Phyu', 'Yoon'];
+    const FORTUNES = [
+      '၂၀၂၇ မှာ အခက်အခဲမှန်သမျှကို ခေါင်းအုံးနဲ့ အလဲထိုးပြီး အောင်မြင်မယ့်နှစ်!',
+      'နှစ်သစ်မှာ ဝင်ငွေတိုးပြီး ကိုယ်ပိုင်စီးပွားရေး/အလုပ်အကိုင် အဆင်ပြေမယ်!',
+      'ဒီနှစ်ထဲမှာ ကံကောင်းခြင်း လက်ဆောင်ကြီးတွေ ဆက်တိုက်ဝင်လာမယ်!',
+      '၂၀၂၇ မှာ စိတ်ချမ်းသာမှုအပြည့်နဲ့ ချစ်ရသူနဲ့ ပျော်ရွှင်ရမယ့် နှစ်သစ်!',
+      'ဘယ်လောက်ပဲ မျက်စိမှိတ်ထားထား ပန်းတိုင်ကို တည့်တည့်ထိအောင် လှမ်းနိုင်သူ!'
+    ];
+
+    const hallOfFame = new Map();
+    const userTeamMap = new Map();
+    const leftQueue = [...DEMO_LEFT.slice(1)];
+    const rightQueue = [...DEMO_RIGHT.slice(1)];
+    const particles = [];
+    const ripples = [];
+    const lanterns = [];
+
+    let loadedGLTF = null;
+    const gltfLoader = new GLTFLoader();
+
+    // --- Web Audio Synthesizer ---
+    let audioCtx = null;
+    function getAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'swing') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+      } else if (type === 'hit') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.18);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+      } else if (type === 'peek') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(1040, now + 0.22);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now); osc.stop(now + 0.24);
+      } else if (type === 'dizzy') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.linearRampToValueAtTime(220, now + 0.15);
+        osc.frequency.linearRampToValueAtTime(520, now + 0.3);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.start(now); osc.stop(now + 0.32);
+      } else if (type === 'splash') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.45);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.start(now); osc.stop(now + 0.48);
+      } else if (type === 'win') {
+        [523, 659, 784, 1046].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.1);
+          g.gain.setValueAtTime(0.2, now + i * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.32);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.34);
+        });
+      }
+    }
+
+    // --- Three.js Scene ---
+    const canvas = document.getElementById('three-canvas');
+    const stageWrap = document.getElementById('stage-wrap');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f1d);
+    scene.fog = new THREE.FogExp2(0x0b0f1d, 0.025);
+
+    const camera = new THREE.PerspectiveCamera(46, 9 / 16, 0.1, 100);
+    camera.position.set(0, 4.6, 11.2);
+
+    function handleResize() {
+      const w = stageWrap.clientWidth;
+      const h = stageWrap.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    // --- Lighting ---
+    scene.add(new THREE.HemisphereLight(0x8bb8ff, 0x241a10, 0.95));
+
+    const dirLight = new THREE.DirectionalLight(0xffe0b2, 1.85);
+    dirLight.position.set(6, 16, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    scene.add(dirLight);
+
+    const spotLight = new THREE.PointLight(0xf5c542, 4.0, 20);
+    spotLight.position.set(0, 7.5, 2.5);
+    scene.add(spotLight);
+
+    // --- Water / Mud Pond & Festival Arena ---
+    const pondGeo = new THREE.CircleGeometry(7.2, 48);
+    const pondMat = new THREE.MeshStandardMaterial({
+      color: 0x164e63,
+      roughness: 0.15,
+      metalness: 0.65,
+      emissive: 0x082f49,
+      emissiveIntensity: 0.4
+    });
+    const pond = new THREE.Mesh(pondGeo, pondMat);
+    pond.rotation.x = -Math.PI / 2;
+    pond.position.y = 0.02;
+    pond.receiveShadow = true;
+    scene.add(pond);
+
+    // Earth Bank around Pond
+    const bankGeo = new THREE.RingGeometry(7.2, 26, 48);
+    const bankMat = new THREE.MeshStandardMaterial({ color: 0x2c2219, roughness: 0.92 });
+    const bank = new THREE.Mesh(bankGeo, bankMat);
+    bank.rotation.x = -Math.PI / 2;
+    scene.add(bank);
+
+    // Golden Pond Rim
+    const rimGeo = new THREE.RingGeometry(7.05, 7.35, 48);
+    const rimMat = new THREE.MeshBasicMaterial({ color: 0xf5c542, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = 0.04;
+    scene.add(rim);
+
+    // Pagodas & Paper Lanterns
+    function addPagoda(x, z, scale) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: 0x2c231a, emissive: 0x3b2808, emissiveIntensity: 0.35, roughness: 0.6 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.3, 1.2, 8), mat);
+      base.position.y = 0.6;
+      const bell = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.8, 12), mat);
+      bell.position.y = 2.6;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.4, 8), mat);
+      spire.position.y = 4.6;
+      g.add(base, bell, spire);
+      g.position.set(x, 0, z);
+      g.scale.setScalar(scale);
+      scene.add(g);
+    }
+    addPagoda(-8.5, -16, 2.1);
+    addPagoda(9.5, -18, 2.4);
+
+    const lanternGeo = new THREE.CylinderGeometry(0.22, 0.16, 0.38, 8);
+    const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+    for (let i = 0; i < 22; i++) {
+      const m = new THREE.Mesh(lanternGeo, lanternMat);
+      m.position.set((Math.random() - 0.5) * 22, 1.5 + Math.random() * 14, -5 - Math.random() * 14);
+      m.userData = { speed: 0.3 + Math.random() * 0.4, sway: Math.random() * Math.PI * 2 };
+      scene.add(m);
+      lanterns.push(m);
+    }
+
+    // --- Horizontal Bamboo Beam & Support Posts ---
+    const bambooMat = new THREE.MeshStandardMaterial({ color: 0x8b6b35, roughness: 0.24, metalness: 0.2 });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x4a351b, roughness: 0.6 });
+
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 11.5, 20), bambooMat);
+    beam.rotation.z = Math.PI / 2;
+    beam.position.set(0, BEAM_Y, 0);
+    beam.castShadow = true;
+    beam.receiveShadow = true;
+    scene.add(beam);
+
+    // Bamboo Joints along horizontal beam
+    for (let bx = -4.5; bx <= 4.5; bx += 1.5) {
+      const j = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.025, 8, 16), postMat);
+      j.rotation.y = Math.PI / 2;
+      j.position.set(bx, BEAM_Y, 0);
+      scene.add(j);
+    }
+
+    // Left & Right A-Frame Support Posts + Festival Flags
+    [-5.4, 5.4].forEach((px, idx) => {
+      const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.2, 10), postMat);
+      p1.position.set(px, 1.9, -0.55);
+      p1.rotation.x = 0.24;
+      const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.2, 10), postMat);
+      p2.position.set(px, 1.9, 0.55);
+      p2.rotation.x = -0.24;
+      const flag = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.9, 0.55),
+        new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xff4757 : 0xf5c542, emissive: idx === 0 ? 0x991b1b : 0xb45309, emissiveIntensity: 0.4, side: THREE.DoubleSide })
+      );
+      flag.position.set(px + (idx === 0 ? 0.45 : -0.45), 3.6, 0);
+      scene.add(p1, p2, flag);
+    });
+
+    // --- Procedural 3D Blindfolded Pillow Fighter Builder ---
+    function createProceduralFighter(longyiColor, pillowColor) {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd89f72, roughness: 0.6 });
+      const longyiMat = new THREE.MeshStandardMaterial({ color: longyiColor, roughness: 0.7 });
+      const blindfoldMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+      const pillowMat = new THREE.MeshStandardMaterial({ color: pillowColor, roughness: 0.85 });
+
+      const hips = new THREE.Group();
+      hips.position.set(0, 0.25, 0);
+      root.add(hips);
+
+      const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.3), longyiMat);
+      hips.add(pelvis);
+
+      // Straddling Legs hanging down around the beam
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.065, 0.72, 10), longyiMat);
+      legL.position.set(-0.24, -0.25, 0.08);
+      legL.rotation.z = 0.28;
+      legL.rotation.x = 0.35;
+
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.065, 0.72, 10), longyiMat);
+      legR.position.set(0.24, -0.25, 0.08);
+      legR.rotation.z = -0.28;
+      legR.rotation.x = 0.35;
+      hips.add(legL, legR);
+
+      // Torso (Leans left/right for balance!)
+      const torso = new THREE.Group();
+      torso.position.set(0, 0.16, 0);
+      hips.add(torso);
+
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.26), skinMat);
+      chest.position.y = 0.28;
+      chest.castShadow = true;
+      torso.add(chest);
+
+      // Head + Blindfold Cloth
+      const head = new THREE.Group();
+      head.position.set(0, 0.68, 0);
+      torso.add(head);
+
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 14), skinMat);
+      const blindfold = new THREE.Mesh(new THREE.CylinderGeometry(0.196, 0.196, 0.095, 16), blindfoldMat);
+      blindfold.position.y = 0.02;
+      const knot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.08), blindfoldMat);
+      knot.position.set(0, 0.01, -0.2);
+      head.add(skull, blindfold, knot);
+
+      // Left Balance Arm
+      const armL = new THREE.Group();
+      armL.position.set(-0.3, 0.48, 0);
+      const armLMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.58, 10), skinMat);
+      armLMesh.position.y = -0.26;
+      armL.add(armLMesh);
+      armL.rotation.z = -0.85;
+      torso.add(armL);
+
+      // Right Pillow-Swinging Arm + 3D Fluffy Pillow
+      const swingArm = new THREE.Group();
+      swingArm.position.set(0.3, 0.5, 0.05);
+      const armRMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.52, 10), skinMat);
+      armRMesh.position.y = 0.22;
+      swingArm.add(armRMesh);
+
+      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.68, 0.28), pillowMat);
+      pillow.position.set(0, 0.66, 0.16);
+      pillow.castShadow = true;
+      swingArm.add(pillow);
+      torso.add(swingArm);
+
+      root.userData.rig = { hips, torso, head, armL, swingArm, pillow, blindfoldMat };
+      return root;
+    }
+
+    // --- Mixamo GLB Instancing ---
+    function createMixamoInstance() {
+      const cloned = cloneSkeleton(loadedGLTF.scene);
+      const box = new THREE.Box3().setFromObject(cloned);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const scale = size.y > 0.01 ? 1.65 / size.y : 1;
+      cloned.scale.setScalar(scale);
+      cloned.traverse(obj => {
+        if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+      });
+
+      const mixer = new THREE.AnimationMixer(cloned);
+      const actions = {};
+      loadedGLTF.animations.forEach((clip, idx) => {
+        const n = clip.name.toLowerCase();
+        const act = mixer.clipAction(clip);
+        if (n.includes('swing') || n.includes('attack') || n.includes('punch') || n.includes('hit')) actions.swing = act;
+        else if (n.includes('fall') || n.includes('die')) actions.fall = act;
+        else if (n.includes('win') || n.includes('victory') || n.includes('cheer')) actions.win = act;
+        else if (n.includes('idle') || n.includes('sit')) actions.idle = act;
+        if (idx === 0 && !actions.default) actions.default = act;
+      });
+      const startAct = actions.idle || actions.default;
+      if (startAct) startAct.play();
+      return { mesh: cloned, mixer, actions };
+    }
+
+    function loadGLBFromURL(url, labelText) {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          loadedGLTF = gltf;
+          document.getElementById('model-badge').textContent = 'Mixamo .GLB';
+          document.getElementById('glb-status').innerHTML = `<strong>Loaded!</strong> ${labelText} (${gltf.animations.length} animations)`;
+          [leftFighter, rightFighter].forEach(f => {
+            scene.remove(f.group);
+            const inst = createMixamoInstance();
+            const wrap = new THREE.Group();
+            wrap.add(inst.mesh);
+            f.group = wrap;
+            f.mixer = inst.mixer;
+            f.actions = inst.actions;
+            f.isMixamo = true;
+            scene.add(wrap);
+          });
+          showBanner('🧬 Mixamo 3D Loaded!', `${gltf.animations.length} Motion Clips အသင့်ဖြစ်ပါပြီ`);
+        },
+        undefined,
+        () => {}
+      );
+    }
+
+    // --- Fighters State ---
+    const labelLayer = document.getElementById('label-layer');
+
+    function makeFighter(side, name, longyiColor, pillowColor) {
+      const group = createProceduralFighter(longyiColor, pillowColor);
+      scene.add(group);
+      const tagEl = document.createElement('div');
+      tagEl.className = 'fighter-tag';
+      tagEl.textContent = name;
+      labelLayer.appendChild(tagEl);
+
+      return {
+        side, // -1 left, +1 right
+        name,
+        balance: 100,
+        tilt: 0,
+        swingTimer: 0,
+        peekTimer: 0,
+        dizzyTimer: 0,
+        giantTimer: 0,
+        falling: false,
+        fallY: BEAM_Y,
+        fallVel: 0,
+        group,
+        mixer: null,
+        actions: null,
+        isMixamo: false,
+        tagEl
+      };
+    }
+
+    const leftFighter = makeFighter(-1, DEMO_LEFT[0], 0xe11d48, 0xffe4e6);
+    const rightFighter = makeFighter(1, DEMO_RIGHT[0], 0xd97706, 0xfef3c7);
+
+    // Auto-check ./models/fighter.glb
+    loadGLBFromURL('./models/fighter.glb', 'models/fighter.glb');
+
+    // --- 3D Feathers & Water Splash Particles ---
+    const featherGeo = new THREE.PlaneGeometry(0.18, 0.08);
+    function spawnFeathers(x, y, z, colorHex = 0xffffff, count = 22) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(featherGeo, mat);
+        m.position.set(x, y, z);
+        particles.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: 1.2 + Math.random() * 3.5,
+          vz: (Math.random() - 0.5) * 4.5,
+          gravity: 2.4,
+          spin: (Math.random() - 0.5) * 10,
+          life: 1.4
+        });
+        scene.add(m);
+      }
+    }
+
+    const dropGeo = new THREE.SphereGeometry(0.11, 6, 6);
+    function spawnWaterSplash(x, z, count = 30) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(dropGeo, mat);
+        m.position.set(x, 0.2, z);
+        particles.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * 6.5,
+          vy: 3.5 + Math.random() * 5.5,
+          vz: (Math.random() - 0.5) * 6.5,
+          gravity: 13.0,
+          spin: 0,
+          life: 1.1
+        });
+        scene.add(m);
+      }
+      // Expanding pond ring
+      const rMesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.3, 0.55, 24),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      rMesh.rotation.x = -Math.PI / 2;
+      rMesh.position.set(x, 0.05, z);
+      scene.add(rMesh);
+      ripples.push({ mesh: rMesh, scale: 1, opacity: 0.9 });
+    }
+
+    // --- Banner & HoF ---
+    let bannerTimeout = null;
+    function showBanner(title, desc) {
+      const b = document.getElementById('event-banner');
+      document.getElementById('ev-title').textContent = title;
+      document.getElementById('ev-desc').textContent = desc;
+      b.classList.add('show');
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => b.classList.remove('show'), 2500);
+    }
+
+    function renderHoF() {
+      const bar = document.getElementById('hof-bar');
+      const entries = [...hallOfFame.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!entries.length) {
+        bar.innerHTML = `<div class="hof-chip"><span class="crown">👑</span> ဝါးတန်းဘုရင် မရှိသေးပါ</div>`;
+        return;
+      }
+      bar.innerHTML = entries.map(([n, w], i) =>
+        `<div class="hof-chip"><span class="crown">${i === 0 ? '👑' : '🏅'}</span> ${n} (${w})</div>`
+      ).join('');
+    }
+
+    function updateQueueUI() {
+      document.getElementById('q-left').textContent = `🔴 စောင့်ဆိုင်း: ${leftQueue.slice(0, 3).join(', ') || 'အသင့်'}`;
+      document.getElementById('q-right').textContent = `🟡 စောင့်ဆိုင်း: ${rightQueue.slice(0, 3).join(', ') || 'အသင့်'}`;
+    }
+    updateQueueUI();
+
+    function assignTeam(username, hint = '') {
+      if (username === leftFighter.name) return 'left';
+      if (username === rightFighter.name) return 'right';
+      if (userTeamMap.has(username)) {
+        const t = userTeamMap.get(username);
+        const q = t === 'left' ? leftQueue : rightQueue;
+        if (!q.includes(username)) { q.push(username); updateQueueUI(); }
+        return t;
+      }
+      const h = hint.toLowerCase();
+      let team = (h.includes('2') || h.includes('gold') || h.includes('right')) ? 'right'
+               : (h.includes('1') || h.includes('red') || h.includes('left')) ? 'left'
+               : (leftQueue.length <= rightQueue.length ? 'left' : 'right');
+      userTeamMap.set(username, team);
+      const q = team === 'left' ? leftQueue : rightQueue;
+      if (!q.includes(username)) { q.push(username); updateQueueUI(); }
+      return team;
+    }
+
+    // --- Perform Swing & Hit Logic ---
+    function performSwing(attacker, defender, powerMult = 1.0, guaranteedHit = false) {
+      attacker.swingTimer = 0.42;
+      if (attacker.isMixamo && attacker.actions?.swing) {
+        attacker.actions.swing.reset().setLoop(THREE.LoopOnce, 1).play();
+      }
+      playSound('swing');
+
+      // Blindfolded hit chance! Dizzy makes you miss; Peek guarantees hit!
+      let hitChance = guaranteedHit || attacker.peekTimer > 0 ? 1.0 : (attacker.dizzyTimer > 0 ? 0.32 : 0.78);
+      if (Math.random() <= hitChance) {
+        const giantMult = attacker.giantTimer > 0 ? 1.45 : 1.0;
+        const dmg = (14 + Math.random() * 10) * powerMult * giantMult;
+        defender.balance = Math.max(0, defender.balance - dmg);
+        defender.tilt += defender.side * (0.28 * powerMult);
+        attacker.balance = Math.min(100, attacker.balance + 4);
+        cameraShake = Math.min(0.45, 0.14 * powerMult);
+
+        playSound('hit');
+        spawnFeathers(0, BEAM_Y + 0.9, 0, attacker.peekTimer > 0 ? 0xf5c542 : 0xffffff, Math.round(18 * powerMult));
+
+        if (defender.balance <= 0) {
+          knockOffBeam(attacker, defender);
+        }
+      } else {
+        // Blindfold whiff! Attacker over-swings and loses a bit of balance
+        attacker.balance = Math.max(8, attacker.balance - 6);
+        attacker.tilt += attacker.side * 0.22;
+        spawnFeathers(attacker.side * 0.4, BEAM_Y + 0.9, 0.3, 0xcbd5e1, 5);
+      }
+    }
+
+    function knockOffBeam(winner, loser) {
+      if (!roundActive) return;
+      roundActive = false;
+      roundResetTimer = 4.5;
+      loser.falling = true;
+      loser.fallVel = 1.8;
+
+      hallOfFame.set(winner.name, (hallOfFame.get(winner.name) || 0) + 1);
+      renderHoF();
+      playSound('splash');
+      playSound('win');
+      spawnWaterSplash(loser.side * 1.1, 0, 38);
+
+      document.getElementById('winner-name').textContent = winner.name;
+      document.getElementById('winner-loser').textContent = `💦 ${loser.name} ရေကန်ထဲ ဗိုင်းခနဲ ပြုတ်ကျသွားပြီ!`;
+      document.getElementById('winner-fortune').textContent = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+      document.getElementById('winner-overlay').classList.add('show');
+    }
+
+    function nextChallengerRound() {
+      roundActive = true;
+      document.getElementById('winner-overlay').classList.remove('show');
+
+      // Replace the fighter who fell into the pond with next challenger in queue!
+      if (leftFighter.falling) {
+        leftQueue.push(leftFighter.name);
+        leftFighter.name = leftQueue.shift() || DEMO_LEFT[0];
+      }
+      if (rightFighter.falling) {
+        rightQueue.push(rightFighter.name);
+        rightFighter.name = rightQueue.shift() || DEMO_RIGHT[0];
+      }
+
+      [leftFighter, rightFighter].forEach(f => {
+        f.balance = 100;
+        f.tilt = 0;
+        f.falling = false;
+        f.fallY = BEAM_Y;
+        f.fallVel = 0;
+        f.peekTimer = 0;
+        f.dizzyTimer = 0;
+        f.giantTimer = 0;
+      });
+      updateQueueUI();
+    }
+
+    // --- TikTok Event API ---
+    window.triggerTikTokEvent = function(type, username = 'Viewer', avatarUrl = '', extra = {}) {
+      if (!roundActive) return;
+      const team = assignTeam(username, extra.comment || '');
+      const attacker = team === 'left' ? leftFighter : rightFighter;
+      const defender = team === 'left' ? rightFighter : leftFighter;
+
+      if (type === 'like' || type === 'comment') {
+        performSwing(attacker, defender, 1.0, false);
+      } else if (type === 'rose' || type === 'peek') {
+        attacker.peekTimer = 4.0;
+        attacker.dizzyTimer = 0;
+        performSwing(attacker, defender, 2.1, true);
+        showBanner(`🌹 ${username} မျက်စိခိုးကြည့် Smash!`, `${attacker.name} တည့်တည့်ကြီး လွှဲရိုက်လိုက်ပြီ!`);
+      } else if (type === 'dizzy' || type === 'icecream') {
+        defender.dizzyTimer = 4.5;
+        defender.tilt += defender.side * 0.35;
+        playSound('dizzy');
+        showBanner(`🍦 ${username} မူးအောင်လှည့် Troll!`, `${defender.name} ခေါင်းမူးပြီး လေထဲရိုက်ကုန်ပြီ!`);
+      } else if (type === 'water' || type === 'donut') {
+        attacker.giantTimer = 5.0;
+        defender.balance = Math.max(5, defender.balance - 16);
+        defender.tilt += defender.side * 0.32;
+        playSound('splash');
+        spawnWaterSplash(defender.side * 0.9, 0.2, 18);
+        showBanner(`🍩 ${username} ရေပက် + ခေါင်းအုံးကြီး!`, `${attacker.name} ရဲ့ ခေါင်းအုံးကြီး ၂ ဆ ဖြစ်သွားပြီ!`);
+      } else if (type === 'thunder' || type === 'biggift') {
+        attacker.peekTimer = 4.0;
+        attacker.giantTimer = 5.0;
+        performSwing(attacker, defender, 3.6, true);
+        showBanner(`⚡ ${username} မိုးကြိုးခေါင်းအုံး Finisher!`, 'ငှက်မွှေးမုန်တိုင်း တိုက်ခတ်သွားပြီ!');
+      }
+    };
+
+    // --- Animation Loop ---
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+    let demoCooldown = 0.55;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Lanterns
+      lanterns.forEach(l => {
+        l.position.y += l.userData.speed * dt;
+        l.position.x += Math.sin(elapsed + l.userData.sway) * 0.12 * dt;
+        if (l.position.y > 16) l.position.y = 1.2;
+      });
+
+      // Demo Mode
+      if (demoEnabled && roundActive) {
+        demoCooldown -= dt;
+        if (demoCooldown <= 0) {
+          demoCooldown = 0.48 + Math.random() * 0.55;
+          const isL = Math.random() < 0.5;
+          const nm = isL ? DEMO_LEFT[Math.floor(Math.random() * DEMO_LEFT.length)] : DEMO_RIGHT[Math.floor(Math.random() * DEMO_RIGHT.length)];
+          const r = Math.random();
+          if (r < 0.74) window.triggerTikTokEvent('like', nm);
+          else if (r < 0.86) window.triggerTikTokEvent('rose', nm);
+          else if (r < 0.93) window.triggerTikTokEvent('dizzy', nm);
+          else if (r < 0.98) window.triggerTikTokEvent('water', nm);
+          else window.triggerTikTokEvent('thunder', nm);
+        }
+      }
+
+      // Winner countdown
+      if (!roundActive) {
+        roundResetTimer -= dt;
+        document.getElementById('winner-timer').textContent = `နောက်စိန်ခေါ်သူ တက်လာရန် ${Math.max(0, Math.ceil(roundResetTimer))} စက္ကန့်...`;
+        if (roundResetTimer <= 0) nextChallengerRound();
+      }
+
+      // Update Both Fighters
+      const stageW = stageWrap.clientWidth;
+      const stageH = stageWrap.clientHeight;
+
+      [leftFighter, rightFighter].forEach(f => {
+        if (f.swingTimer > 0) f.swingTimer -= dt;
+        if (f.peekTimer > 0) f.peekTimer -= dt;
+        if (f.dizzyTimer > 0) f.dizzyTimer -= dt;
+        if (f.giantTimer > 0) f.giantTimer -= dt;
+
+        // Natural balance sway & recovery
+        const lowBalFactor = (100 - f.balance) / 100;
+        const wobble = Math.sin(elapsed * (3.2 + lowBalFactor * 5) + f.side) * (0.06 + lowBalFactor * 0.24);
+        f.tilt = THREE.MathUtils.lerp(f.tilt, wobble, 0.08);
+
+        if (f.falling) {
+          f.fallVel -= 14.5 * dt;
+          f.fallY += f.fallVel * dt;
+          f.group.position.set(f.side * 1.15, Math.max(-0.6, f.fallY), 0);
+          f.group.rotation.z += f.side * 6.5 * dt;
+        } else {
+          f.group.position.set(f.side * 0.78, BEAM_Y + 0.14, 0);
+          f.group.rotation.y = f.side === -1 ? Math.PI / 2 : -Math.PI / 2;
+          f.group.rotation.z = 0;
+
+          if (f.isMixamo && f.mixer) {
+            f.mixer.update(dt);
+            if (f.dizzyTimer > 0) f.group.rotation.y += Math.sin(elapsed * 14) * 0.6;
+          } else if (f.group.userData.rig) {
+            const rig = f.group.userData.rig;
+            // Side-to-side balance lean on beam
+            rig.torso.rotation.z = f.tilt;
+            rig.armL.rotation.z = -0.85 - f.tilt * 1.8;
+
+            // Dizzy head spin vs Peek blindfold glow
+            if (f.dizzyTimer > 0) {
+              rig.head.rotation.y = Math.sin(elapsed * 16) * 0.75;
+              rig.torso.rotation.x = Math.sin(elapsed * 10) * 0.2;
+            } else {
+              rig.head.rotation.y = 0;
+              rig.torso.rotation.x = 0.08;
+            }
+
+            rig.blindfoldMat.color.setHex(f.peekTimer > 0 ? 0xf5c542 : 0xffffff);
+            rig.blindfoldMat.emissive.setHex(f.peekTimer > 0 ? 0xd97706 : 0x000000);
+
+            // Giant pillow scale
+            const pScale = f.giantTimer > 0 ? 1.65 : 1.0;
+            rig.pillow.scale.lerp(new THREE.Vector3(pScale, pScale, pScale), 0.15);
+
+            // Pillow Swing Animation!
+            if (f.swingTimer > 0) {
+              const p = 1 - (f.swingTimer / 0.42);
+              const swingAngle = p < 0.35 ? -0.9 * (p / 0.35) : (-0.9 + 2.35 * ((p - 0.35) / 0.65));
+              rig.swingArm.rotation.x = swingAngle;
+              rig.torso.rotation.y = -swingAngle * 0.35;
+            } else {
+              rig.swingArm.rotation.x = THREE.MathUtils.lerp(rig.swingArm.rotation.x, -0.25, 0.18);
+              rig.torso.rotation.y = THREE.MathUtils.lerp(rig.torso.rotation.y, 0, 0.15);
+            }
+          }
+        }
+
+        // Update Floating Nameplate
+        projVec.set(f.group.position.x, f.group.position.y + 1.55, 0);
+        projVec.project(camera);
+        const tx = (projVec.x * 0.5 + 0.5) * stageW;
+        const ty = (-projVec.y * 0.5 + 0.5) * stageH;
+        f.tagEl.style.left = `${tx}px`;
+        f.tagEl.style.top = `${ty}px`;
+        f.tagEl.textContent = `${f.side === -1 ? '🔴' : '🟡'} ${f.name}`;
+        f.tagEl.classList.toggle('peek', f.peekTimer > 0);
+        f.tagEl.classList.toggle('dizzy', f.dizzyTimer > 0);
+        f.tagEl.classList.toggle('giant', f.giantTimer > 0);
+      });
+
+      // Sync Top VS HUD
+      document.getElementById('hud-left-name').textContent = `🔴 ${leftFighter.name}`;
+      document.getElementById('hud-right-name').textContent = `🟡 ${rightFighter.name}`;
+      document.getElementById('hud-left-bar').style.width = `${Math.round(leftFighter.balance)}%`;
+      document.getElementById('hud-right-bar').style.width = `${Math.round(rightFighter.balance)}%`;
+
+      // Update Particles & Water Ripples
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vy -= p.gravity * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        if (p.spin) {
+          p.mesh.rotation.x += p.spin * dt;
+          p.mesh.rotation.z += p.spin * dt;
+        }
+        p.life -= dt;
+        if (p.life <= 0 || p.mesh.position.y < 0.02) {
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
+        r.scale += dt * 4.5;
+        r.opacity -= dt * 0.85;
+        r.mesh.scale.setScalar(r.scale);
+        r.mesh.material.opacity = Math.max(0, r.opacity);
+        if (r.opacity <= 0) {
+          scene.remove(r.mesh);
+          ripples.splice(i, 1);
+        }
+      }
+
+      // Camera Controller + Impact Shake
+      if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - dt * 1.4);
+      const shakeX = (Math.random() - 0.5) * cameraShake;
+      const shakeY = (Math.random() - 0.5) * cameraShake;
+
+      let desiredPos;
+      if (camMode === 'side') {
+        desiredPos = new THREE.Vector3(Math.sin(camDragAngle) * 7.8, 3.8, Math.cos(camDragAngle) * 7.8);
+      } else if (camMode === 'wide') {
+        desiredPos = new THREE.Vector3(Math.sin(camDragAngle) * 14.5, 6.8, Math.cos(camDragAngle) * 14.5);
+      } else {
+        desiredPos = new THREE.Vector3(Math.sin(camDragAngle) * 10.6, 4.4, Math.cos(camDragAngle) * 10.6);
+      }
+
+      camera.position.lerp(desiredPos, 0.07);
+      camera.position.x += shakeX;
+      camera.position.y += shakeY;
+      camera.lookAt(0, BEAM_Y + 0.55, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // --- UI Controls ---
+    document.getElementById('chk-demo').checked = demoEnabled;
+    document.getElementById('chk-sound').checked = soundEnabled;
+
+    document.getElementById('chk-demo').addEventListener('change', e => demoEnabled = e.target.checked);
+    document.getElementById('chk-sound').addEventListener('change', e => soundEnabled = e.target.checked);
+
+    document.getElementById('btn-like').onclick = () => window.triggerTikTokEvent('like', leftFighter.name);
+    document.getElementById('btn-rose').onclick = () => window.triggerTikTokEvent('rose', leftFighter.name);
+    document.getElementById('btn-dizzy').onclick = () => window.triggerTikTokEvent('dizzy', leftFighter.name);
+    document.getElementById('btn-water').onclick = () => window.triggerTikTokEvent('water', leftFighter.name);
+    document.getElementById('btn-thunder').onclick = () => window.triggerTikTokEvent('thunder', leftFighter.name);
+    document.getElementById('btn-reset').onclick = () => {
+      leftFighter.falling = true;
+      rightFighter.falling = true;
+      nextChallengerRound();
+    };
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        camMode = btn.dataset.cam;
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active-cam'));
+        btn.classList.add('active-cam');
+      });
+    });
+
+    const glbInput = document.getElementById('glb-file-input');
+    document.getElementById('btn-load-glb').onclick = () => glbInput.click();
+    glbInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      loadGLBFromURL(URL.createObjectURL(file), file.name);
+    });
+
+    document.getElementById('btn-copy-live').onclick = () => {
+      const noDemo = document.getElementById('chk-live-nodemo').checked;
+      const u = new URL(window.location.href);
+      u.searchParams.set('live', '1');
+      u.searchParams.set('demo', noDemo ? '0' : '1');
+      navigator.clipboard.writeText(u.toString()).then(() => {
+        showBanner('📋 LIVE Link ကူးပြီးပါပြီ!', 'TikTok LIVE Studio → Add Source → Link မှာ ထည့်ပါ');
+      });
+    };
+
+    function toggleClean() { document.body.classList.toggle('clean-view'); }
+    document.getElementById('btn-clean-view').onclick = toggleClean;
+    document.getElementById('clean-hint').onclick = toggleClean;
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') { e.preventDefault(); window.triggerTikTokEvent('like', leftFighter.name); }
+      else if (e.key.toLowerCase() === 'r') window.triggerTikTokEvent('rose', leftFighter.name);
+      else if (e.key.toLowerCase() === 't') window.triggerTikTokEvent('dizzy', leftFighter.name);
+      else if (e.key.toLowerCase() === 'w') window.triggerTikTokEvent('water', leftFighter.name);
+      else if (e.key.toLowerCase() === 'g') window.triggerTikTokEvent('thunder', leftFighter.name);
+      else if (e.key.toLowerCase() === 'h' || e.key === 'Escape') toggleClean();
+    });
+
+    canvas.addEventListener('pointerdown', e => { isDragging = true; lastDragX = e.clientX; });
+    window.addEventListener('pointerup', () => isDragging = false);
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      camDragAngle -= (e.clientX - lastDragX) * 0.008;
+      lastDragX = e.clientX;
+    });
+
+    window.__TIKFINITY_WS_URL__ = wsUrl;
+  </script>
+  <script src="./tikfinity-bridge.js"></script>
+</body>
+</html>

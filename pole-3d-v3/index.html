@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>မြန်မာ့ရိုးရာ ချောတိုင်တက်ပွဲ 3D — TikTok LIVE Studio Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: rgba(15, 19, 30, 0.82);
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --gold: #f5c542;
+      --silver: #d8dee9;
+      --red: #ff4757;
+      --cyan: #2ed5ff;
+      --green: #2ed573;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: radial-gradient(circle at 20% 20%, #1d1832, #07060e 70%);
+      color: #f4f6fb;
+      font-family: 'Noto Sans Myanmar', 'Outfit', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 14px;
+    }
+
+    body.live-mode {
+      padding: 0;
+      gap: 0;
+      background: radial-gradient(circle at 20% 20%, #1d1832, #07060e 70%);
+    }
+
+    #stage-wrap {
+      position: relative;
+      height: min(calc(100dvh - 28px), calc((100vw - 28px) * 14 / 9));
+      aspect-ratio: 9 / 14;
+      max-width: 100vw;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      background: #0b0e18;
+    }
+
+    body.live-mode #stage-wrap {
+      height: min(100dvh, calc(100vw * 14 / 9));
+      aspect-ratio: 9 / 14;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #three-canvas:active { cursor: grabbing; }
+
+    /* HUD Overlays */
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .title-pill {
+      align-self: center;
+      background: linear-gradient(135deg, rgba(14, 14, 26, 0.82), rgba(52, 36, 10, 0.82));
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(245, 197, 66, 0.85);
+      border-radius: 999px;
+      padding: 6px 18px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45), 0 0 18px rgba(245, 197, 66, 0.35), inset 0 0 12px rgba(245, 197, 66, 0.12);
+    }
+
+    .title-pill h1 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+
+    .title-pill .sub {
+      font-size: 10px;
+      color: #e2e8f0;
+      opacity: 0.9;
+    }
+
+    .hof-bar {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hof-chip {
+      background: rgba(16, 13, 8, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 10px;
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hof-chip span.crown { color: var(--gold); }
+
+    /* Event Banner */
+    #event-banner {
+      position: absolute;
+      top: 112px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: linear-gradient(135deg, rgba(22, 18, 10, 0.94), rgba(45, 20, 24, 0.92));
+      border: 1.5px solid rgba(245, 197, 66, 0.65);
+      border-radius: 14px;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 220px;
+      max-width: 88%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    #event-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    #event-banner .ev-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    #event-banner .ev-desc {
+      font-size: 11px;
+      color: #f1f5f9;
+      margin-top: 2px;
+    }
+
+    /* Height Progress Leaderboard (Right Side Mini) */
+    #height-board {
+      position: absolute;
+      right: 10px;
+      top: 165px;
+      width: 126px;
+      background: linear-gradient(160deg, rgba(14, 12, 22, 0.78), rgba(40, 28, 8, 0.72));
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(245, 197, 66, 0.6);
+      border-radius: 14px;
+      padding: 8px 9px;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.5), 0 0 14px rgba(245, 197, 66, 0.18);
+    }
+
+    #height-board .hb-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 6px;
+      text-align: center;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+    }
+
+    .hb-row {
+      font-size: 10px;
+      margin-bottom: 5px;
+    }
+
+    .hb-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+
+    .hb-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 76px;
+      color: #f8fafc;
+    }
+
+    .hb-pct {
+      font-weight: 700;
+      color: var(--gold);
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .hb-bar {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .hb-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d99b16, #ffd94d);
+      box-shadow: 0 0 6px rgba(245, 197, 66, 0.7);
+      transition: width 0.25s ease;
+    }
+
+    /* Floating Labels for Climbers */
+    #label-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 8;
+    }
+
+    .climber-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(12, 11, 20, 0.82);
+      border: 1px solid rgba(245, 197, 66, 0.55);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .climber-tag .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .climber-tag.sand { border-color: #f5c542; box-shadow: 0 0 10px rgba(245,197,66,0.6); }
+    .climber-tag.oil { border-color: #64748b; background: rgba(15,15,20,0.92); }
+    .climber-tag.rocket { border-color: #ff4757; box-shadow: 0 0 12px rgba(255,71,87,0.8); }
+
+    /* Bottom Gift Guide */
+    .hud-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 10px;
+      right: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: linear-gradient(160deg, rgba(14, 12, 22, 0.82), rgba(40, 28, 8, 0.78));
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(245, 197, 66, 0.55);
+      border-radius: 14px;
+      padding: 7px 6px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.5), 0 0 14px rgba(245, 197, 66, 0.15);
+    }
+
+    .guide-item {
+      text-align: center;
+      font-size: 9.5px;
+      line-height: 1.25;
+      color: #e2e8f0;
+    }
+
+    .guide-item .ic { font-size: 15px; display: block; margin-bottom: 1px; }
+    .guide-item strong { color: var(--gold); display: block; font-size: 9.5px; }
+
+    /* Winner Modal */
+    #winner-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(20, 16, 8, 0.72), rgba(5, 7, 12, 0.9));
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    #winner-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .winner-card {
+      width: 86%;
+      background: linear-gradient(160deg, rgba(24, 28, 44, 0.95), rgba(40, 28, 12, 0.95));
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(245,197,66,0.28);
+    }
+
+    .winner-card .trophy { font-size: 46px; margin-bottom: 6px; }
+    .winner-card .w-label { font-size: 12px; color: var(--gold); font-weight: 700; }
+    .winner-card .w-name { font-size: 22px; font-weight: 800; color: #fff; margin: 6px 0; }
+    .winner-card .w-fortune {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #fde68a;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(245,197,66,0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .winner-card .w-timer {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 12px;
+    }
+
+    /* Streamer Control Panel */
+    #control-panel {
+      width: 320px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+
+    body.live-mode #control-panel,
+    body.clean-view #control-panel {
+      display: none !important;
+    }
+
+    /* Phone layout (added): stage fills the screen, control panel becomes a slide-in drawer */
+    #panel-toggle { display: none; }
+
+    @media (max-width: 820px) {
+      body { padding: 0; gap: 0; }
+      #stage-wrap {
+        width: min(100vw, calc(100dvh * 9 / 14));
+        height: auto;
+        max-height: none;
+        aspect-ratio: 9 / 14;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      #control-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(86vw, 330px);
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        z-index: 60;
+        transform: translateX(105%);
+        transition: transform 0.28s ease;
+      }
+      body.panel-open #control-panel { transform: none; }
+      #panel-toggle {
+        display: flex;
+        position: fixed;
+        right: 12px;
+        bottom: 108px;
+        z-index: 61;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: rgba(16, 20, 36, 0.85);
+        color: #fff;
+        font-size: 21px;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+      }
+      body.live-mode #panel-toggle,
+      body.clean-view #panel-toggle { display: none !important; }
+
+      /* Compact HUD — panels at ~78% scale so the stage breathes */
+      .hud-top { top: 10px; left: 8px; right: 8px; gap: 5px; }
+      .title-pill { padding: 4px 12px; border-width: 1px; }
+      .title-pill h1 { font-size: 11.5px; }
+      .title-pill .sub { font-size: 8.5px; }
+      .hof-chip { font-size: 8.5px; padding: 2px 7px; }
+      #event-banner { top: 92px; min-width: 0; max-width: 78%; padding: 6px 11px; border-radius: 11px; border-width: 1px; }
+      #event-banner .ev-title { font-size: 11px; }
+      #event-banner .ev-desc { font-size: 9.5px; }
+      #height-board { top: 136px; right: 8px; width: 100px; padding: 6px 7px; border-radius: 11px; border-width: 1px; }
+      #height-board .hb-title { font-size: 9px; margin-bottom: 4px; }
+      .hb-row { font-size: 8.5px; margin-bottom: 4px; }
+      .hb-name { max-width: 56px; }
+      .hb-bar { height: 3px; }
+      .climber-tag { font-size: 8.5px; padding: 1px 5px; }
+      .climber-tag .dot { width: 6px; height: 6px; }
+      .hud-bottom { bottom: 10px; left: 8px; right: 8px; }
+      .guide-grid { padding: 5px 4px; gap: 4px; border-radius: 11px; border-width: 1px; }
+      .guide-item { font-size: 8px; }
+      .guide-item .ic { font-size: 12px; }
+      .guide-item strong { font-size: 8px; }
+      .winner-card { width: 82%; padding: 15px 12px; border-radius: 16px; }
+      .winner-card .trophy { font-size: 34px; margin-bottom: 3px; }
+      .winner-card .w-name { font-size: 17px; }
+      .winner-card .w-fortune { font-size: 11px; padding: 8px 10px; }
+      #clean-hint { bottom: 84px; }
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .panel-header h2 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .status-pill {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(46, 213, 115, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(46, 213, 115, 0.35);
+      font-weight: 700;
+    }
+
+    .section-box {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--silver);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f5c542, #d99b16);
+      color: #111;
+      border-color: #fde68a;
+    }
+    .btn-gold:hover { filter: brightness(1.08); }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      border-color: #7dd3fc;
+    }
+
+    .btn-red {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      border-color: #fca5a5;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .btn.active-cam {
+      background: rgba(245, 197, 66, 0.25);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .glb-info {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+
+    .glb-info strong { color: var(--cyan); }
+
+    #ws-status {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    #clean-hint {
+      position: fixed;
+      bottom: 112px;
+      right: 12px;
+      background: rgba(15, 20, 32, 0.85);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      display: none;
+      cursor: pointer;
+      z-index: 40;
+    }
+
+    body.clean-view #clean-hint { display: block; }
+    body.live-mode #clean-hint { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="three-canvas"></canvas>
+    <div id="label-layer"></div>
+
+    <div class="hud-top">
+      <div class="title-pill">
+        <h1>မြန်မာ့ရိုးရာ ချောတိုင်တက်ပွဲ 3D</h1>
+        <div class="sub">2027 Festival • Three.js + Mixamo Motion Ready</div>
+      </div>
+      <div class="hof-bar" id="hof-bar">
+        <div class="hof-chip"><span class="crown">👑</span> ချန်ပီယံ မရှိသေးပါ</div>
+      </div>
+    </div>
+
+    <div id="event-banner">
+      <div class="ev-title" id="ev-title">🛢️ အမဲဆီလောင်း Troll!</div>
+      <div class="ev-desc" id="ev-desc">တိုင်ထိပ်ကလူတွေ လျှောကျကုန်ပြီ!</div>
+    </div>
+
+    <div id="height-board">
+      <div class="hb-title">🏆 ထိပ်ဆုံး ၅ ဦး</div>
+      <div id="hb-list"></div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="guide-grid">
+        <div class="guide-item"><span class="ic">❤️</span><strong>Like</strong>တိုင်တက်မယ်</div>
+        <div class="guide-item"><span class="ic">🌹</span><strong>Rose</strong>သဲသုတ် Turbo</div>
+        <div class="guide-item"><span class="ic">🍦</span><strong>Ice Cream</strong>ဆီလောင်း Troll</div>
+        <div class="guide-item"><span class="ic">🍩</span><strong>Donut</strong>ရေပက် Troll</div>
+      </div>
+    </div>
+
+    <div id="winner-overlay">
+      <div class="winner-card">
+        <div class="trophy">🏆🚩</div>
+        <div class="w-label">ချောတိုင်ထိပ် ရွှေအလံ ဆွတ်ခူးသူ!</div>
+        <div class="w-name" id="winner-name">Mg Mg</div>
+        <div class="w-fortune" id="winner-fortune">၂၀၂၇ မှာ အခက်အခဲတွေအားလုံးကို ကျော်ဖြတ်ပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!</div>
+        <div class="w-timer" id="winner-timer">နောက်တစ်ပွဲ စတင်ရန် 6 စက္ကန့်...</div>
+      </div>
+    </div>
+  </div>
+
+  <button id="panel-toggle" aria-label="Control panel" onclick="document.body.classList.toggle('panel-open')">⚙️</button>
+  <aside id="control-panel">
+    <div class="panel-header">
+      <h2>🎮 LIVE Studio Control</h2>
+      <span class="status-pill" id="model-badge">3D Procedural</span>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">1. TikTok LIVE Studio Link</div>
+      <button class="btn btn-gold" id="btn-copy-live">📋 Copy LIVE Link (?live=1)</button>
+      <label class="toggle-row">
+        <span>Auto-Demo ပိတ်ထားမယ် (demo=0)</span>
+        <input type="checkbox" id="chk-live-nodemo" checked />
+      </label>
+      <button class="btn" id="btn-clean-view">👁️ Clean View (H)</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">2. Mixamo 3D Character (.GLB)</div>
+      <div class="glb-info" id="glb-status">
+        <strong>Auto-Check:</strong> <code>./models/climber.glb</code> မတွေ့သေးပါ — လက်ရှိ 3D Articulated Humanoid ဖြင့် ပြသနေပါသည်။
+      </div>
+      <input type="file" id="glb-file-input" accept=".glb,.gltf" style="display:none" />
+      <button class="btn btn-cyan" id="btn-load-glb">📂 Test Local .GLB File</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">3. Camera Angle</div>
+      <div class="btn-grid-3">
+        <button class="btn active-cam" data-cam="follow">Auto</button>
+        <button class="btn" data-cam="side">Side</button>
+        <button class="btn" data-cam="wide">Wide</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">4. Test TikTok Events</div>
+      <div class="btn-grid">
+        <button class="btn" id="btn-like">❤️ Like (Space)</button>
+        <button class="btn" id="btn-rose">🌹 Rose (R)</button>
+        <button class="btn" id="btn-oil">🍦 ဆီလောင်း (T)</button>
+        <button class="btn" id="btn-water">🍩 ရေပက် (W)</button>
+      </div>
+      <button class="btn btn-red" id="btn-rocket">🚀 မဟာဒုံးကျည်တက် (G)</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">5. Settings & TikFinity</div>
+      <label class="toggle-row">
+        <span>Auto-Demo (အလိုအလျောက်စမ်း)</span>
+        <input type="checkbox" id="chk-demo" checked />
+      </label>
+      <label class="toggle-row">
+        <span>အသံဖွင့်မယ် (Web Audio)</span>
+        <input type="checkbox" id="chk-sound" checked />
+      </label>
+      <div id="ws-status">TikFinity WS: Standby (URL တွင် ?ws=ws://localhost:21213 ထည့်နိုင်)</div>
+      <button class="btn" id="btn-reset">🔄 ပွဲအသစ်ပြန်စမယ်</button>
+    </div>
+  </aside>
+
+  <button id="clean-hint">Control ပြန်ဖွင့်ရန် (H)</button>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+
+    // --- URL Params ---
+    const params = new URLSearchParams(window.location.search);
+    const isLiveMode = params.get('live') === '1';
+    const paramDemo = params.get('demo');
+    const paramMute = params.get('mute') === '1';
+    const wsUrl = params.get('ws') || '';
+
+    if (isLiveMode) document.body.classList.add('live-mode');
+
+    // --- State ---
+    let soundEnabled = !paramMute;
+    let demoEnabled = paramDemo !== null ? paramDemo === '1' : !isLiveMode;
+    let camMode = 'follow';
+    let roundActive = true;
+    let roundResetTimer = 0;
+    let camDragAngle = 0;
+    let isDragging = false;
+    let lastDragX = 0;
+
+    const POLE_HEIGHT = 18;
+    const POLE_X = [-3.0, -1.0, 1.0, 3.0];
+    const MAX_CLIMBERS = 12;
+    const COLORS = [0xff4757, 0x2ed573, 0x1e90ff, 0xffa502, 0xe84393, 0x00d2d3, 0xa29bfe, 0xff6b81];
+    const DEMO_NAMES = ['Ko Ko', 'Su Su', 'Kyaw Gyi', 'Hnin Wai', 'Aung Aung', 'May Thu', 'Min Khant', 'Thandar', 'Zin Ko', 'Phyu Phyu', 'Htet Lin', 'Yoon'];
+    const FORTUNES = [
+      '၂၀၂၇ မှာ အခက်အခဲတွေကို ချောတိုင်လို ကျော်တက်ပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!',
+      'နှစ်သစ်မှာ ငွေဝင်ကြမ်းပြီး ကိုယ်ပိုင်လုပ်ငန်း/အလုပ်အကိုင် အောင်မြင်မယ်!',
+      'ဒီနှစ်ထဲမှာ မထင်မှတ်ထားတဲ့ ကံကောင်းခြင်းနဲ့ လက်ဆောင်ကြီး ရမယ်!',
+      '၂၀၂၇ မှာ စိတ်ချမ်းသာမှုအပြည့်နဲ့ ဖူးစာရှင်/ချစ်ရသူနဲ့ ပျော်ရွှင်ရမယ်!',
+      'ကြိုးစားသမျှ အရာထင်ပြီး မိသားစုဂုဏ်တက်မယ့် နှစ်သစ်ကံထူးရှင်!',
+      'ဘယ်လောက်ချောချော မပြုတ်ကျဘဲ ပန်းတိုင်ရောက်မယ့် ဇွဲကောင်းသူ!'
+    ];
+
+    const hallOfFame = new Map();
+    const climbers = [];
+    const particles = [];
+    const lanterns = [];
+
+    // Mixamo GLB Cache — the main file carries the animation clips; the outfit
+    // variants are mesh+texture only (different longyi colors) and share the
+    // main file's AnimationClips (identical skeleton node names).
+    let loadedGLTF = null;
+    let sharedClips = [];
+    const modelVariants = []; // gltf per outfit variant; [0] = main (maroon longyi)
+    const VARIANT_URLS = ['./models/climber.glb', './models/climber_green.glb', './models/climber_blue.glb', './models/climber_orange.glb'];
+    const gltfLoader = new GLTFLoader();
+
+    // --- Web Audio Synthesizer ---
+    let audioCtx = null;
+    function getAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'climb') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.08);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+      } else if (type === 'sand') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+      } else if (type === 'oil' || type === 'water') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(type === 'oil' ? 240 : 520, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.35);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.start(now); osc.stop(now + 0.38);
+      } else if (type === 'rocket') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.45);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5);
+      } else if (type === 'win') {
+        [523, 659, 784, 1046].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.11);
+          g.gain.setValueAtTime(0.2, now + i * 0.11);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.35);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.36);
+        });
+      }
+    }
+
+    // --- Three.js Scene Setup ---
+    const canvas = document.getElementById('three-canvas');
+    const stageWrap = document.getElementById('stage-wrap');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.28;
+
+    const scene = new THREE.Scene();
+    // Warm festival night sky: deep blue up top melting into a golden horizon glow
+    function makeSkyTexture() {
+      const c = document.createElement('canvas');
+      c.width = 4; c.height = 512;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0.0, '#05081e');
+      grad.addColorStop(0.42, '#0e173c');
+      grad.addColorStop(0.68, '#231d42');
+      grad.addColorStop(0.86, '#3d2412');
+      grad.addColorStop(1.0, '#54300f');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 4, 512);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    scene.background = makeSkyTexture();
+    scene.fog = new THREE.FogExp2(0x1c1428, 0.013);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 14, 0.1, 120);
+    camera.position.set(0, 7.5, 16);
+
+    function handleResize() {
+      const w = stageWrap.clientWidth;
+      const h = stageWrap.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    // --- Lighting ---
+    const hemiLight = new THREE.HemisphereLight(0xffd9a3, 0x3a2415, 1.15);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffc98a, 2.3);
+    dirLight.position.set(8, 22, 12);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.left = -10;
+    dirLight.shadow.camera.right = 10;
+    dirLight.shadow.camera.top = 24;
+    dirLight.shadow.camera.bottom = -2;
+    scene.add(dirLight);
+
+    const goldSpot = new THREE.PointLight(0xf5c542, 5.5, 28);
+    goldSpot.position.set(0, POLE_HEIGHT + 2, 3);
+    scene.add(goldSpot);
+
+    const warmFill = new THREE.PointLight(0xff9a3d, 2.2, 30);
+    warmFill.position.set(0, 3.5, 9);
+    scene.add(warmFill);
+
+    // Fake volumetric spotlight cones from the top corners (cheap additive geometry)
+    function makeGlowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+    const glowTex = makeGlowTexture();
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: 0xffc36b, transparent: true, opacity: 0.07,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      depthWrite: false, fog: false
+    });
+    [[-8.5, -2.2], [8.5, 2.2]].forEach(([sx, sz]) => {
+      const coneLen = 21;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(3.6, coneLen, 20, 1, true), coneMat);
+      const apex = new THREE.Vector3(sx, POLE_HEIGHT + 3.5, sz);
+      const target = new THREE.Vector3(sx * 0.25, 0, 0);
+      cone.position.copy(apex).lerp(target, 0.5);
+      cone.lookAt(target);
+      cone.rotateX(-Math.PI / 2);
+      scene.add(cone);
+      const bulb = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffd9a0, transparent: true, opacity: 0.95,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+      }));
+      bulb.position.copy(apex);
+      bulb.scale.setScalar(2.6);
+      scene.add(bulb);
+    });
+
+    // --- Environment: Ground & Festival Stage ---
+    const groundGeo = new THREE.CircleGeometry(32, 48);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x3d2d1d, roughness: 0.92, metalness: 0.05 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Festival Arena Ring — glowing golden double ring (pulsed in the animate loop)
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffcf4d, side: THREE.DoubleSide, transparent: true, opacity: 0.95, fog: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(5.6, 6.02, 64), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.03;
+    scene.add(ring);
+    const ringGlowMat = new THREE.MeshBasicMaterial({ color: 0xf5a623, side: THREE.DoubleSide, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const ringGlow = new THREE.Mesh(new THREE.RingGeometry(5.25, 6.45, 64), ringGlowMat);
+    ringGlow.rotation.x = -Math.PI / 2;
+    ringGlow.position.y = 0.025;
+    scene.add(ringGlow);
+
+    // Low drifting ground mist (soft sprites)
+    const mists = [];
+    const mistMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xbf9a78, transparent: true, opacity: 0.07, depthWrite: false });
+    for (let i = 0; i < 9; i++) {
+      const s = new THREE.Sprite(mistMat);
+      s.position.set((Math.random() - 0.5) * 15, 0.7 + Math.random() * 1.1, -2 - Math.random() * 9);
+      s.scale.set(9 + Math.random() * 8, 2.6 + Math.random() * 1.6, 1);
+      s.userData = { drift: 0.14 + Math.random() * 0.22, baseX: s.position.x };
+      scene.add(s);
+      mists.push(s);
+    }
+
+    // Background Pagoda Silhouettes
+    function addPagoda(x, z, scale) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: 0x1c130c, emissive: 0xa06a1c, emissiveIntensity: 0.16, roughness: 0.6 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.3, 1.2, 8), mat);
+      base.position.y = 0.6;
+      const bell = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.8, 12), mat);
+      bell.position.y = 2.6;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.4, 8), mat);
+      spire.position.y = 4.6;
+      g.add(base, bell, spire);
+      g.position.set(x, 0, z);
+      g.scale.setScalar(scale);
+      scene.add(g);
+      // Warm halo so the skyline reads against the night sky
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xff9a3d, transparent: true, opacity: 0.07,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      halo.position.set(x, 3.4 * scale, z + 0.5);
+      halo.scale.set(6.5 * scale, 5 * scale, 1);
+      scene.add(halo);
+    }
+    addPagoda(-9, -20, 1.5);
+    addPagoda(10, -23, 1.8);
+    addPagoda(0, -28, 2.0);
+    addPagoda(-16, -26, 1.9);
+    addPagoda(17, -29, 2.2);
+
+    // Floating Sky Lanterns — warm glowing paper lanterns drifting up (concept-art sky)
+    const lanternBodyGeo = new THREE.SphereGeometry(0.34, 10, 8);
+    const lanternBodyMat = new THREE.MeshBasicMaterial({ color: 0xff8c2e });
+    const lanternGlowMat = new THREE.SpriteMaterial({
+      map: glowTex, color: 0xff9a3d, transparent: true, opacity: 0.25,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    for (let i = 0; i < 52; i++) {
+      const grp = new THREE.Group();
+      const body = new THREE.Mesh(lanternBodyGeo, lanternBodyMat);
+      body.scale.set(1, 1.35, 1);
+      const glow = new THREE.Sprite(lanternGlowMat);
+      glow.scale.setScalar(0.9);
+      grp.add(body, glow);
+      const depth = Math.random();
+      grp.position.set((Math.random() - 0.5) * 30, 1 + Math.random() * 24, -8 - depth * 18);
+      const sc = 0.55 + depth * 0.75;
+      grp.scale.setScalar(sc);
+      grp.userData = {
+        speed: 0.4 + Math.random() * 0.55,
+        sway: Math.random() * Math.PI * 2,
+        flicker: Math.random() * Math.PI * 2,
+        baseScale: sc
+      };
+      scene.add(grp);
+      lanterns.push(grp);
+    }
+
+    // --- 4 Greasy Poles ---
+    const flags = [];
+    const poleMat = new THREE.MeshStandardMaterial({
+      color: 0x4c7433,
+      roughness: 0.34,
+      metalness: 0.08,
+      emissive: 0x14240a,
+      emissiveIntensity: 0.2
+    });
+    const ringBandMat = new THREE.MeshStandardMaterial({ color: 0x39541f, roughness: 0.42 });
+    const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xf5c542, metalness: 0.75, roughness: 0.28, emissive: 0x8a5a00, emissiveIntensity: 0.35 });
+    const prizeBagMat = new THREE.MeshStandardMaterial({ color: 0xd9a41c, roughness: 0.62, metalness: 0.12, emissive: 0x6b4a00, emissiveIntensity: 0.3 });
+
+    POLE_X.forEach((px, idx) => {
+      // Pole cylinder
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, POLE_HEIGHT, 16), poleMat);
+      pole.position.set(px, POLE_HEIGHT / 2, 0);
+      pole.castShadow = true;
+      pole.receiveShadow = true;
+      scene.add(pole);
+
+      // Bamboo joint rings
+      for (let y = 1.5; y < POLE_HEIGHT; y += 2.2) {
+        const joint = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 16), ringBandMat);
+        joint.rotation.x = Math.PI / 2;
+        joint.position.set(px, y, 0);
+        scene.add(joint);
+      }
+
+      // Base mound
+      const baseMound = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 0.45, 16), new THREE.MeshStandardMaterial({ color: 0x3c2e21, roughness: 0.95 }));
+      baseMound.position.set(px, 0.22, 0);
+      scene.add(baseMound);
+
+      // Top Prize Ring + Golden Finial
+      const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 0.3, 12), goldTrimMat);
+      topCap.position.set(px, POLE_HEIGHT, 0);
+      scene.add(topCap);
+      const finialBall = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), goldTrimMat);
+      finialBall.position.set(px, POLE_HEIGHT + 0.24, 0);
+      scene.add(finialBall);
+      const finialSpire = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.34, 10), goldTrimMat);
+      finialSpire.position.set(px, POLE_HEIGHT + 0.48, 0);
+      scene.add(finialSpire);
+
+      // Hanging Prize Bag — gold cloth sack on a short string beside the pole top
+      const bagGroup = new THREE.Group();
+      const string = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.55, 6), ringBandMat);
+      string.position.y = -0.27;
+      const sack = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), prizeBagMat);
+      sack.scale.set(1, 0.88, 1);
+      sack.position.y = -0.78;
+      sack.castShadow = true;
+      const knot = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.22, 8), prizeBagMat);
+      knot.position.y = -0.52;
+      const tieBand = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.028, 8, 14), new THREE.MeshStandardMaterial({ color: 0xc22525, roughness: 0.5 }));
+      tieBand.rotation.x = Math.PI / 2;
+      tieBand.position.y = -0.55;
+      bagGroup.add(string, sack, knot, tieBand);
+      bagGroup.position.set(px + 0.48, POLE_HEIGHT + 0.05, 0.12);
+      scene.add(bagGroup);
+
+      // Golden Flag on its staff (segmented cloth — vertex-waved in the animate loop)
+      const flagGroup = new THREE.Group();
+      flagGroup.position.set(px, POLE_HEIGHT + 0.15, 0);
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), goldTrimMat);
+      staff.position.y = 0.8;
+      const clothGeo = new THREE.PlaneGeometry(1.15, 0.62, 8, 3);
+      const cloth = new THREE.Mesh(clothGeo, new THREE.MeshStandardMaterial({ color: 0xf7c948, emissive: 0xd97706, emissiveIntensity: 0.6, side: THREE.DoubleSide }));
+      cloth.position.set(0.58, 1.22, 0);
+      cloth.userData.basePos = clothGeo.attributes.position.array.slice();
+      flagGroup.add(staff, cloth);
+      scene.add(flagGroup);
+      flags.push(cloth);
+    });
+
+    // --- Procedural Articulated 3D Humanoid Builder (Fallback) ---
+    function createProceduralClimber(colorHex) {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd89f72, roughness: 0.6 });
+      const longyiMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.7 });
+      const bandMat = new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.5 });
+
+      const hips = new THREE.Group();
+      hips.position.set(0, 0.95, 0);
+      root.add(hips);
+
+      // Pelvis / Longyi wrap
+      const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.26), longyiMat);
+      hips.add(pelvis);
+
+      // Torso
+      const torso = new THREE.Group();
+      torso.position.set(0, 0.18, 0);
+      hips.add(torso);
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.52, 0.25), skinMat);
+      chest.position.y = 0.26;
+      chest.castShadow = true;
+      torso.add(chest);
+
+      // Head + Red Headband
+      const head = new THREE.Group();
+      head.position.set(0, 0.62, 0);
+      torso.add(head);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), skinMat);
+      const headband = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.032, 8, 16), bandMat);
+      headband.rotation.x = Math.PI / 2;
+      headband.position.y = 0.06;
+      head.add(skull, headband);
+
+      function makeLimb(len, rTop, rBot, mat) {
+        const g = new THREE.Group();
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 10), mat);
+        m.position.y = -len / 2;
+        m.castShadow = true;
+        g.add(m);
+        return g;
+      }
+
+      // Arms
+      const armL = makeLimb(0.36, 0.065, 0.055, skinMat);
+      armL.position.set(-0.28, 0.48, 0);
+      const foreL = makeLimb(0.34, 0.055, 0.045, skinMat);
+      foreL.position.y = -0.36;
+      armL.add(foreL);
+      torso.add(armL);
+
+      const armR = makeLimb(0.36, 0.065, 0.055, skinMat);
+      armR.position.set(0.28, 0.48, 0);
+      const foreR = makeLimb(0.34, 0.055, 0.045, skinMat);
+      foreR.position.y = -0.36;
+      armR.add(foreR);
+      torso.add(armR);
+
+      // Legs
+      const thighL = makeLimb(0.44, 0.09, 0.07, longyiMat);
+      thighL.position.set(-0.13, -0.08, 0);
+      const shinL = makeLimb(0.42, 0.065, 0.05, skinMat);
+      shinL.position.y = -0.44;
+      thighL.add(shinL);
+      hips.add(thighL);
+
+      const thighR = makeLimb(0.44, 0.09, 0.07, longyiMat);
+      thighR.position.set(0.13, -0.08, 0);
+      const shinR = makeLimb(0.42, 0.065, 0.05, skinMat);
+      shinR.position.y = -0.44;
+      thighR.add(shinR);
+      hips.add(thighR);
+
+      root.userData.rig = { hips, torso, head, armL, foreL, armR, foreR, thighL, shinL, thighR, shinR };
+      return root;
+    }
+
+    // --- Mixamo GLB Instancing ---
+    function createMixamoInstance(variantIdx = 0) {
+      const src = modelVariants.length ? modelVariants[variantIdx % modelVariants.length] : loadedGLTF;
+      const cloned = cloneSkeleton(src.scene);
+      // Normalize height to ~1.75 units
+      const box = new THREE.Box3().setFromObject(cloned);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const scale = size.y > 0.01 ? 1.75 / size.y : 1;
+      cloned.scale.setScalar(scale);
+      cloned.traverse(obj => {
+        if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+      });
+
+      const mixer = new THREE.AnimationMixer(cloned);
+      const actions = {};
+      sharedClips.forEach((clip, idx) => {
+        const n = clip.name.toLowerCase();
+        const act = mixer.clipAction(clip);
+        if (n.includes('climb')) actions.climb = act;
+        else if (n.includes('fall') || n.includes('slip') || n.includes('slide')) actions.slip = act;
+        else if (n.includes('win') || n.includes('victory') || n.includes('dance') || n.includes('cheer')) actions.win = act;
+        else if (n.includes('idle')) actions.idle = act;
+        if (idx === 0 && !actions.default) actions.default = act;
+      });
+      const startAct = actions.climb || actions.default;
+      if (startAct) startAct.play();
+
+      return { mesh: cloned, mixer, actions, currentAction: startAct };
+    }
+
+    function applyGLBToAllClimbers() {
+      climbers.forEach(c => {
+        scene.remove(c.group);
+        const inst = createMixamoInstance(c.variantIdx || 0);
+        const wrap = new THREE.Group();
+        wrap.add(inst.mesh);
+        c.group = wrap;
+        c.mixer = inst.mixer;
+        c.actions = inst.actions;
+        c.currentAction = inst.currentAction;
+        c.isMixamo = true;
+        scene.add(wrap);
+      });
+    }
+
+    function loadGLBFromURL(url, labelText, variantIdx = 0, isUpload = false) {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          if (variantIdx === 0) {
+            loadedGLTF = gltf;
+            sharedClips = gltf.animations;
+            if (isUpload) modelVariants.length = 0;
+            modelVariants[0] = gltf;
+            document.getElementById('model-badge').textContent = 'Mixamo .GLB';
+            document.getElementById('glb-status').innerHTML = `<strong>Loaded!</strong> ${labelText} (${gltf.animations.length} animations)`;
+            showBanner('🧬 Mixamo 3D Loaded!', `${gltf.animations.length} Motion Clips အသင့်ဖြစ်ပါပြီ`);
+            if (!isUpload) {
+              // Fetch outfit variants (mesh+texture only — clips are shared)
+              for (let i = 1; i < VARIANT_URLS.length; i++) {
+                loadGLBFromURL(VARIANT_URLS[i], VARIANT_URLS[i], i);
+              }
+            }
+          } else {
+            modelVariants[variantIdx] = gltf;
+          }
+          applyGLBToAllClimbers();
+        },
+        undefined,
+        () => {
+          // Silent fallback if a model file is not present
+        }
+      );
+    }
+
+    // Auto-check ./models/climber.glb on startup
+    loadGLBFromURL('./models/climber.glb', 'models/climber.glb');
+
+    // --- Climber Management ---
+    const labelLayer = document.getElementById('label-layer');
+
+    function getOrCreateClimber(username) {
+      let c = climbers.find(x => x.name === username);
+      if (c) return c;
+
+      if (climbers.length >= MAX_CLIMBERS) {
+        // Reuse lowest climber
+        climbers.sort((a, b) => a.height - b.height);
+        c = climbers[0];
+        c.name = username;
+        c.tagEl.querySelector('.nm').textContent = username;
+        return c;
+      }
+
+      const poleIdx = climbers.length % POLE_X.length;
+      const side = (Math.floor(climbers.length / POLE_X.length) % 2 === 0) ? 1 : -1;
+      const colorHex = COLORS[climbers.length % COLORS.length];
+
+      const variantIdx = climbers.length % VARIANT_URLS.length;
+      let group, mixer = null, actions = null, currentAction = null, isMixamo = false;
+      if (loadedGLTF) {
+        const inst = createMixamoInstance(variantIdx);
+        group = new THREE.Group();
+        group.add(inst.mesh);
+        mixer = inst.mixer;
+        actions = inst.actions;
+        currentAction = inst.currentAction;
+        isMixamo = true;
+      } else {
+        group = createProceduralClimber(colorHex);
+      }
+
+      scene.add(group);
+
+      const tagEl = document.createElement('div');
+      tagEl.className = 'climber-tag';
+      tagEl.innerHTML = `<span class="dot" style="background:#${colorHex.toString(16).padStart(6, '0')}"></span><span class="nm">${username}</span>`;
+      labelLayer.appendChild(tagEl);
+
+      c = {
+        name: username,
+        poleIdx,
+        variantIdx,
+        side,
+        height: 0.4 + Math.random() * 1.2,
+        vel: 0,
+        phase: Math.random() * Math.PI * 2,
+        sandTimer: 0,
+        oilTimer: 0,
+        rocketTimer: 0,
+        group,
+        mixer,
+        actions,
+        currentAction,
+        isMixamo,
+        tagEl
+      };
+      climbers.push(c);
+      return c;
+    }
+
+    // --- 3D Particles ---
+    const pGeo = new THREE.SphereGeometry(0.11, 6, 6);
+    function spawnParticles(x, y, z, colorHex, count = 16, speed = 4) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(pGeo, mat);
+        m.position.set(x, y, z);
+        const vx = (Math.random() - 0.5) * speed;
+        const vy = (Math.random() - 0.2) * speed;
+        const vz = (Math.random() - 0.5) * speed;
+        scene.add(m);
+        particles.push({ mesh: m, vx, vy, vz, life: 1.0 });
+      }
+    }
+
+    // --- Banner & Hall of Fame ---
+    let bannerTimeout = null;
+    function showBanner(title, desc) {
+      const b = document.getElementById('event-banner');
+      document.getElementById('ev-title').textContent = title;
+      document.getElementById('ev-desc').textContent = desc;
+      b.classList.add('show');
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => b.classList.remove('show'), 2600);
+    }
+
+    function renderHoF() {
+      const bar = document.getElementById('hof-bar');
+      const entries = [...hallOfFame.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!entries.length) {
+        bar.innerHTML = `<div class="hof-chip"><span class="crown">👑</span> ချန်ပီယံ မရှိသေးပါ</div>`;
+        return;
+      }
+      bar.innerHTML = entries.map(([n, wins], i) =>
+        `<div class="hof-chip"><span class="crown">${i === 0 ? '👑' : '🏅'}</span> ${n} (${wins})</div>`
+      ).join('');
+    }
+
+    // --- TikTok Event API ---
+    window.triggerTikTokEvent = function(type, username = 'Viewer', avatarUrl = '', extra = {}) {
+      if (!roundActive) return;
+      const c = getOrCreateClimber(username);
+      const px = POLE_X[c.poleIdx];
+
+      if (type === 'like' || type === 'comment') {
+        const boost = c.sandTimer > 0 ? 2.4 : 1.55;
+        c.vel = Math.max(c.vel, boost);
+        c.height = Math.min(POLE_HEIGHT, c.height + (c.sandTimer > 0 ? 1.5 : 1.05));
+        playSound('climb');
+        spawnParticles(px, c.height + 0.5, 0.3, 0xfde68a, 5, 2.2);
+      } else if (type === 'rose' || type === 'sand') {
+        c.sandTimer = 5.0;
+        c.oilTimer = 0;
+        c.height = Math.min(POLE_HEIGHT, c.height + 3.2);
+        c.vel = 3.5;
+        playSound('sand');
+        spawnParticles(px, c.height + 0.8, 0.3, 0xf5c542, 18, 4.5);
+        showBanner(`🌹 ${username} သဲသုတ် Turbo!`, '၅ စက္ကန့် မချော်ဘဲ အမြန်တက်နေပြီ!');
+      } else if (type === 'oil' || type === 'icecream') {
+        // Troll top climbers with oil!
+        const targets = [...climbers].sort((a, b) => b.height - a.height).slice(0, 3);
+        targets.forEach(t => {
+          if (t.rocketTimer <= 0) {
+            t.oilTimer = 3.5;
+            t.sandTimer = 0;
+            t.vel = -5.2;
+            spawnParticles(POLE_X[t.poleIdx], t.height + 1.4, 0, 0x1e293b, 20, 4.8);
+          }
+        });
+        playSound('oil');
+        showBanner(`🍦 ${username} အမဲဆီလောင်း Troll!`, 'ထိပ်ဆုံးကလူတွေ အောက်ကို လျှောကျကုန်ပြီ!');
+      } else if (type === 'water' || type === 'donut') {
+        climbers.forEach(t => {
+          if (t.rocketTimer <= 0 && t.height > 2) {
+            t.sandTimer = 0;
+            t.vel = -3.8;
+            spawnParticles(POLE_X[t.poleIdx], t.height + 1.0, 0, 0x38bdf8, 12, 4.2);
+          }
+        });
+        playSound('water');
+        showBanner(`🍩 ${username} ရေပက် Troll!`, 'သဲသုတ်ထားတာတွေ ပြယ်ကုန်ပြီ!');
+      } else if (type === 'rocket' || type === 'biggift') {
+        c.rocketTimer = 4.5;
+        c.oilTimer = 0;
+        c.height = Math.min(POLE_HEIGHT, c.height + 5.8);
+        c.vel = 6.2;
+        playSound('rocket');
+        spawnParticles(px, c.height, 0, 0xff4757, 28, 6.0);
+        showBanner(`🚀 ${username} မဟာဒုံးကျည်တက်!`, 'ဆီလည်းမချော် ရေလည်းမတိုးဘူး!');
+      }
+
+      if (c.height >= POLE_HEIGHT - 0.5) {
+        triggerWin(c);
+      }
+    };
+
+    function triggerWin(winner) {
+      if (!roundActive) return;
+      roundActive = false;
+      roundResetTimer = 6.5;
+      hallOfFame.set(winner.name, (hallOfFame.get(winner.name) || 0) + 1);
+      renderHoF();
+      playSound('win');
+
+      for (let i = 0; i < 4; i++) {
+        spawnParticles(POLE_X[winner.poleIdx] + (Math.random() - 0.5) * 2, POLE_HEIGHT, 0, 0xf5c542, 24, 7);
+      }
+
+      document.getElementById('winner-name').textContent = winner.name;
+      document.getElementById('winner-fortune').textContent = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+      document.getElementById('winner-overlay').classList.add('show');
+    }
+
+    function resetRound() {
+      roundActive = true;
+      document.getElementById('winner-overlay').classList.remove('show');
+      climbers.forEach(c => {
+        c.height = 0.3 + Math.random() * 1.0;
+        c.vel = 0;
+        c.sandTimer = 0;
+        c.oilTimer = 0;
+        c.rocketTimer = 0;
+      });
+    }
+
+    // --- Animation Loop ---
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+    let demoCooldown = 0.5;
+    let hbCooldown = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Animate Lanterns — rise, sway, gentle flicker; respawn low
+      lanterns.forEach(l => {
+        l.position.y += l.userData.speed * dt;
+        l.position.x += Math.sin(elapsed * 0.7 + l.userData.sway) * 0.25 * dt;
+        const fl = 1 + Math.sin(elapsed * 5 + l.userData.flicker) * 0.07;
+        l.scale.setScalar(l.userData.baseScale * fl);
+        if (l.position.y > 27) {
+          l.position.y = 0.8;
+          l.position.x = (Math.random() - 0.5) * 30;
+        }
+      });
+
+      // Ground mist slow drift
+      mists.forEach(s => {
+        s.position.x += s.userData.drift * dt;
+        if (s.position.x > 11) s.position.x = -11;
+      });
+
+      // Golden ring breathing pulse
+      ringMat.opacity = 0.82 + Math.sin(elapsed * 2.2) * 0.16;
+      ringGlowMat.opacity = 0.22 + Math.sin(elapsed * 2.2) * 0.09;
+
+      // Wave Flags — CPU vertex wave so the cloth ripples like real fabric
+      flags.forEach((cloth, idx) => {
+        const pos = cloth.geometry.attributes.position;
+        const base = cloth.userData.basePos;
+        for (let vi = 0; vi < pos.count; vi++) {
+          const bx = base[vi * 3];
+          const along = (bx + 0.575) / 1.15; // 0 at staff edge → 1 at free edge
+          pos.setZ(vi, Math.sin(bx * 4.5 - elapsed * 7 + idx * 1.7) * 0.13 * along);
+          pos.setY(vi, base[vi * 3 + 1] + Math.sin(bx * 3 - elapsed * 5.2 + idx) * 0.045 * along);
+        }
+        pos.needsUpdate = true;
+        cloth.geometry.computeVertexNormals();
+      });
+
+      // Demo Mode
+      if (demoEnabled && roundActive) {
+        demoCooldown -= dt;
+        if (demoCooldown <= 0) {
+          demoCooldown = 0.32 + Math.random() * 0.45;
+          const nm = DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)];
+          const r = Math.random();
+          if (r < 0.72) window.triggerTikTokEvent('like', nm);
+          else if (r < 0.84) window.triggerTikTokEvent('rose', nm);
+          else if (r < 0.92) window.triggerTikTokEvent('oil', nm);
+          else if (r < 0.97) window.triggerTikTokEvent('water', nm);
+          else window.triggerTikTokEvent('rocket', nm);
+        }
+      }
+
+      // Winner countdown
+      if (!roundActive) {
+        roundResetTimer -= dt;
+        document.getElementById('winner-timer').textContent = `နောက်တစ်ပွဲ စတင်ရန် ${Math.max(0, Math.ceil(roundResetTimer))} စက္ကန့်...`;
+        if (roundResetTimer <= 0) resetRound();
+      }
+
+      // Update Climbers
+      let leader = null;
+      const stageW = stageWrap.clientWidth;
+      const stageH = stageWrap.clientHeight;
+
+      climbers.forEach(c => {
+        if (c.sandTimer > 0) c.sandTimer -= dt;
+        if (c.oilTimer > 0) c.oilTimer -= dt;
+        if (c.rocketTimer > 0) c.rocketTimer -= dt;
+
+        // Greasy pole gravity (harder near top!)
+        if (roundActive) {
+          const heightRatio = c.height / POLE_HEIGHT;
+          let slipGravity = 1.15 + (heightRatio > 0.6 ? (heightRatio - 0.6) * 4.5 : 0);
+          if (c.sandTimer > 0) slipGravity *= 0.15;
+          if (c.oilTimer > 0) slipGravity *= 2.8;
+          if (c.rocketTimer > 0) slipGravity = -3.0;
+
+          c.vel -= slipGravity * dt;
+          c.vel = Math.max(-7.5, Math.min(7.0, c.vel));
+          c.height += c.vel * dt;
+
+          if (c.height < 0.1) {
+            c.height = 0.1;
+            c.vel = Math.max(0, c.vel);
+          }
+          if (c.height >= POLE_HEIGHT - 0.5) {
+            c.height = POLE_HEIGHT - 0.5;
+            triggerWin(c);
+          }
+        }
+
+        if (!leader || c.height > leader.height) leader = c;
+
+        // Position hugging the pole — close enough that arms/legs grip it
+        const px = POLE_X[c.poleIdx];
+        const offsetX = c.side * 0.37;
+        c.group.position.set(px + offsetX, c.height, 0);
+        c.group.rotation.y = c.side > 0 ? -Math.PI / 2 : Math.PI / 2;
+
+        // Animate Character
+        if (c.isMixamo && c.mixer) {
+          const speedMult = c.vel > 0.2 ? 1.5 : (c.oilTimer > 0 ? 0.3 : 0.65);
+          c.mixer.update(dt * speedMult);
+        } else if (c.group.userData.rig) {
+          const rig = c.group.userData.rig;
+          c.phase += dt * (c.vel > 0.2 ? 11 : 3.5);
+          const s = Math.sin(c.phase);
+          const slipping = c.vel < -1.2 || c.oilTimer > 0;
+
+          if (slipping) {
+            rig.torso.rotation.x = -0.25;
+            rig.armL.rotation.x = -2.4 + Math.sin(elapsed * 22) * 0.15;
+            rig.armR.rotation.x = -2.4 - Math.sin(elapsed * 22) * 0.15;
+            rig.thighL.rotation.x = -0.7;
+            rig.shinL.rotation.x = 1.2;
+            rig.thighR.rotation.x = -0.7;
+            rig.shinR.rotation.x = 1.2;
+          } else {
+            rig.torso.rotation.x = 0.18 + s * 0.08;
+            rig.armL.rotation.x = -1.7 + s * 0.65;
+            rig.foreL.rotation.x = -0.8 - s * 0.25;
+            rig.armR.rotation.x = -1.7 - s * 0.65;
+            rig.foreR.rotation.x = -0.8 + s * 0.25;
+
+            rig.thighL.rotation.x = -0.9 - s * 0.55;
+            rig.shinL.rotation.x = 1.45 + s * 0.35;
+            rig.thighR.rotation.x = -0.9 + s * 0.55;
+            rig.shinR.rotation.x = 1.45 - s * 0.35;
+          }
+        }
+
+        // Update Floating HTML Tag
+        projVec.set(px + offsetX, c.height + 1.95, 0);
+        projVec.project(camera);
+        const tx = (projVec.x * 0.5 + 0.5) * stageW;
+        const ty = (-projVec.y * 0.5 + 0.5) * stageH;
+        c.tagEl.style.left = `${tx}px`;
+        c.tagEl.style.top = `${ty}px`;
+        c.tagEl.classList.toggle('sand', c.sandTimer > 0);
+        c.tagEl.classList.toggle('oil', c.oilTimer > 0);
+        c.tagEl.classList.toggle('rocket', c.rocketTimer > 0);
+      });
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vy -= 9.5 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.life -= dt * 1.4;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life));
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      // Camera Controller
+      const targetY = leader ? Math.max(4.5, Math.min(POLE_HEIGHT - 1.5, leader.height + 1.5)) : 6.0;
+      const targetX = leader && camMode !== 'wide' ? POLE_X[leader.poleIdx] * 0.45 : 0;
+
+      let desiredPos;
+      if (camMode === 'side') {
+        desiredPos = new THREE.Vector3(targetX + 8.5, targetY + 0.8, 7.5);
+      } else if (camMode === 'wide') {
+        desiredPos = new THREE.Vector3(Math.sin(camDragAngle) * 18, 9.5, Math.cos(camDragAngle) * 18);
+      } else {
+        desiredPos = new THREE.Vector3(targetX + Math.sin(camDragAngle) * 12, targetY + 1.2, Math.cos(camDragAngle) * 12);
+      }
+
+      camera.position.lerp(desiredPos, 0.06);
+      camera.lookAt(targetX, targetY, 0);
+
+      // Refresh Mini Height Board
+      hbCooldown -= dt;
+      if (hbCooldown <= 0) {
+        hbCooldown = 0.2;
+        const top5 = [...climbers].sort((a, b) => b.height - a.height).slice(0, 5);
+        document.getElementById('hb-list').innerHTML = top5.map((c, i) => {
+          const pct = Math.min(100, Math.round((c.height / POLE_HEIGHT) * 100));
+          return `<div class="hb-row"><div class="hb-line"><span class="hb-name">${i + 1}. ${c.name}</span><span class="hb-pct">${pct}%</span></div><div class="hb-bar"><div class="hb-fill" style="width:${pct}%"></div></div></div>`;
+        }).join('');
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // --- UI Controls ---
+    document.getElementById('chk-demo').checked = demoEnabled;
+    document.getElementById('chk-sound').checked = soundEnabled;
+
+    document.getElementById('chk-demo').addEventListener('change', e => demoEnabled = e.target.checked);
+    document.getElementById('chk-sound').addEventListener('change', e => soundEnabled = e.target.checked);
+
+    document.getElementById('btn-like').onclick = () => window.triggerTikTokEvent('like', DEMO_NAMES[Math.floor(Math.random() * 4)]);
+    document.getElementById('btn-rose').onclick = () => window.triggerTikTokEvent('rose', DEMO_NAMES[Math.floor(Math.random() * 4)]);
+    document.getElementById('btn-oil').onclick = () => window.triggerTikTokEvent('oil', 'TrollMaster');
+    document.getElementById('btn-water').onclick = () => window.triggerTikTokEvent('water', 'WaterBoy');
+    document.getElementById('btn-rocket').onclick = () => window.triggerTikTokEvent('rocket', DEMO_NAMES[0]);
+    document.getElementById('btn-reset').onclick = resetRound;
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        camMode = btn.dataset.cam;
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active-cam'));
+        btn.classList.add('active-cam');
+      });
+    });
+
+    // Local GLB Upload
+    const glbInput = document.getElementById('glb-file-input');
+    document.getElementById('btn-load-glb').onclick = () => glbInput.click();
+    glbInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      loadGLBFromURL(url, file.name, 0, true);
+    });
+
+    // Copy LIVE Link
+    document.getElementById('btn-copy-live').onclick = () => {
+      const noDemo = document.getElementById('chk-live-nodemo').checked;
+      const u = new URL(window.location.href);
+      u.searchParams.set('live', '1');
+      u.searchParams.set('demo', noDemo ? '0' : '1');
+      navigator.clipboard.writeText(u.toString()).then(() => {
+        showBanner('📋 LIVE Link ကူးပြီးပါပြီ!', 'TikTok LIVE Studio → Add Source → Link မှာ ထည့်ပါ');
+      });
+    };
+
+    // Clean View Toggle
+    function toggleClean() { document.body.classList.toggle('clean-view'); }
+    document.getElementById('btn-clean-view').onclick = toggleClean;
+    document.getElementById('clean-hint').onclick = toggleClean;
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') { e.preventDefault(); window.triggerTikTokEvent('like', DEMO_NAMES[0]); }
+      else if (e.key.toLowerCase() === 'r') window.triggerTikTokEvent('rose', DEMO_NAMES[0]);
+      else if (e.key.toLowerCase() === 't') window.triggerTikTokEvent('oil', 'Troll');
+      else if (e.key.toLowerCase() === 'w') window.triggerTikTokEvent('water', 'Splash');
+      else if (e.key.toLowerCase() === 'g') window.triggerTikTokEvent('rocket', DEMO_NAMES[0]);
+      else if (e.key.toLowerCase() === 'h' || e.key === 'Escape') toggleClean();
+    });
+
+    // Mouse Drag Camera Orbit
+    canvas.addEventListener('pointerdown', e => { isDragging = true; lastDragX = e.clientX; });
+    window.addEventListener('pointerup', () => isDragging = false);
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      camDragAngle -= (e.clientX - lastDragX) * 0.008;
+      lastDragX = e.clientX;
+    });
+
+    // Expose TikFinity WS URL to bridge script
+    window.__TIKFINITY_WS_URL__ = wsUrl;
+  </script>
+  <script src="./tikfinity-bridge.js"></script>
+</body>
+</html>

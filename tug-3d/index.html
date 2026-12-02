@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>မြန်မာ့ရိုးရာ လွန်ဆွဲပွဲ 3D — TikTok LIVE Studio Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: rgba(15, 19, 30, 0.84);
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --gold: #f5c542;
+      --silver: #d8dee9;
+      --red: #ff4757;
+      --cyan: #2ed5ff;
+      --green: #2ed573;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: radial-gradient(circle at 20% 20%, #141a2e, #05070c 70%);
+      color: #f4f6fb;
+      font-family: 'Noto Sans Myanmar', 'Outfit', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 14px;
+    }
+
+    body.live-mode {
+      padding: 0;
+      gap: 0;
+      background: #000;
+    }
+
+    #stage-wrap {
+      position: relative;
+      height: calc(100vh - 28px);
+      aspect-ratio: 9 / 16;
+      max-width: 100vw;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      background: #0b0e18;
+    }
+
+    body.live-mode #stage-wrap {
+      width: 100vw;
+      height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #three-canvas:active { cursor: grabbing; }
+
+    /* Top HUD */
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .title-pill {
+      align-self: center;
+      background: linear-gradient(135deg, rgba(16, 20, 34, 0.82), rgba(38, 28, 12, 0.8));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      border-radius: 999px;
+      padding: 5px 16px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+
+    .title-pill h1 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold);
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+
+    .title-pill .sub {
+      font-size: 9.5px;
+      color: #e2e8f0;
+      opacity: 0.9;
+    }
+
+    /* Tug Power Meter */
+    .vs-hud {
+      background: rgba(10, 14, 24, 0.76);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .vs-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .vs-labels .red { color: #ff6b81; }
+    .vs-labels .gold { color: #ffd32a; }
+    .vs-labels .vs-mid {
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      color: #fff;
+      background: rgba(255,255,255,0.12);
+      padding: 1px 7px;
+      border-radius: 6px;
+    }
+
+    .tug-bar-wrap {
+      position: relative;
+      height: 10px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+
+    .tug-fill-red {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #ff4757, #ff6b81);
+      transition: width 0.14s ease;
+    }
+
+    .tug-fill-gold {
+      height: 100%;
+      flex: 1;
+      background: linear-gradient(90deg, #f5c542, #ffa502);
+    }
+
+    .tug-pin {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      box-shadow: 0 0 8px #fff;
+      transition: left 0.14s ease;
+    }
+
+    .hof-bar {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .hof-chip {
+      background: rgba(12, 16, 26, 0.74);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 9.5px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hof-chip span.crown { color: var(--gold); }
+
+    /* Event Banner */
+    #event-banner {
+      position: absolute;
+      top: 146px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: linear-gradient(135deg, rgba(20, 24, 38, 0.94), rgba(45, 20, 24, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      padding: 7px 14px;
+      text-align: center;
+      min-width: 215px;
+      max-width: 88%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    #event-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    #event-banner .ev-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    #event-banner .ev-desc {
+      font-size: 10.5px;
+      color: #f1f5f9;
+      margin-top: 2px;
+    }
+
+    /* Team Hint Strip */
+    #team-strip {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 68px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 9;
+      gap: 8px;
+    }
+
+    .t-pill {
+      background: rgba(10, 14, 24, 0.68);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 9.5px;
+      color: #e2e8f0;
+      max-width: 49%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Floating Labels */
+    #label-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 8;
+    }
+
+    .puller-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(10, 14, 24, 0.8);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .puller-tag.turbo { border-color: #f5c542; box-shadow: 0 0 10px rgba(245,197,66,0.75); }
+    .puller-tag.slip { border-color: #64748b; background: rgba(18, 18, 24, 0.92); }
+
+    /* Bottom Gift Guide */
+    .hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 10px;
+      right: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      background: rgba(10, 14, 24, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 5px;
+    }
+
+    .guide-item {
+      text-align: center;
+      font-size: 9px;
+      line-height: 1.25;
+      color: #e2e8f0;
+    }
+
+    .guide-item .ic { font-size: 14px; display: block; margin-bottom: 1px; }
+    .guide-item strong { color: var(--gold); display: block; font-size: 9px; }
+
+    /* Winner Modal */
+    #winner-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(20, 16, 8, 0.7), rgba(5, 7, 12, 0.88));
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    #winner-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .winner-card {
+      width: 86%;
+      background: linear-gradient(160deg, rgba(24, 28, 44, 0.95), rgba(40, 28, 12, 0.95));
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 18px 15px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(245,197,66,0.28);
+    }
+
+    .winner-card .trophy { font-size: 42px; margin-bottom: 4px; }
+    .winner-card .w-label { font-size: 11.5px; color: var(--gold); font-weight: 700; }
+    .winner-card .w-name { font-size: 20px; font-weight: 800; color: #fff; margin: 5px 0; }
+    .winner-card .w-mvp { font-size: 11px; color: #7dd3fc; margin-bottom: 6px; }
+    .winner-card .w-fortune {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #fde68a;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(245,197,66,0.3);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-top: 8px;
+    }
+    .winner-card .w-timer {
+      font-size: 10.5px;
+      color: #94a3b8;
+      margin-top: 10px;
+    }
+
+    /* Streamer Control Panel */
+    #control-panel {
+      width: 320px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+
+    body.live-mode #control-panel,
+    body.clean-view #control-panel {
+      display: none !important;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .panel-header h2 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .status-pill {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(46, 213, 115, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(46, 213, 115, 0.35);
+      font-weight: 700;
+    }
+
+    .section-box {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--silver);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f5c542, #d99b16);
+      color: #111;
+      border-color: #fde68a;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      border-color: #7dd3fc;
+    }
+
+    .btn-red {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      border-color: #fca5a5;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .btn.active-cam {
+      background: rgba(245, 197, 66, 0.25);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .glb-info {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+
+    .glb-info strong { color: var(--cyan); }
+
+    #ws-status {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    #clean-hint {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(15, 20, 32, 0.85);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      display: none;
+      cursor: pointer;
+      z-index: 40;
+    }
+
+    body.clean-view #clean-hint { display: block; }
+    body.live-mode #clean-hint { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="three-canvas"></canvas>
+    <div id="label-layer"></div>
+
+    <div class="hud-top">
+      <div class="title-pill">
+        <h1>မြန်မာ့ရိုးရာ လွန်ဆွဲပွဲ 3D</h1>
+        <div class="sub">2027 Festival • Single Central Rope • Mixamo Ready</div>
+      </div>
+
+      <div class="vs-hud">
+        <div class="vs-labels">
+          <span class="red" id="pct-red">🔴 အနီအသင်း 50%</span>
+          <span class="vs-mid">VS</span>
+          <span class="gold" id="pct-gold">50% ရွှေအသင်း 🟡</span>
+        </div>
+        <div class="tug-bar-wrap">
+          <div class="tug-fill-red" id="bar-red"></div>
+          <div class="tug-fill-gold" id="bar-gold"></div>
+          <div class="tug-pin" id="bar-pin"></div>
+        </div>
+      </div>
+
+      <div class="hof-bar" id="hof-bar">
+        <div class="hof-chip"><span class="crown">👑</span> လွန်ဆွဲချန်ပီယံ မရှိသေးပါ</div>
+      </div>
+    </div>
+
+    <div id="event-banner">
+      <div class="ev-title" id="ev-title">🌹 သဲသုတ်အားဆွဲ Turbo!</div>
+      <div class="ev-desc" id="ev-desc">ကြိုးတန်းတစ်ခုလုံး တအားဆွဲယူလိုက်ပြီ!</div>
+    </div>
+
+    <div id="team-strip">
+      <div class="t-pill">🔴 Comment <strong>1</strong> = အနီအသင်း</div>
+      <div class="t-pill">🟡 Comment <strong>2</strong> = ရွှေအသင်း</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="guide-grid">
+        <div class="guide-item"><span class="ic">❤️</span><strong>Like</strong>လွန်ဆွဲမယ်</div>
+        <div class="guide-item"><span class="ic">🌹</span><strong>Rose</strong>သဲသုတ်အားဆွဲ</div>
+        <div class="guide-item"><span class="ic">🍦</span><strong>Ice Cream</strong>ဆီလောင်း Troll</div>
+        <div class="guide-item"><span class="ic">🍩</span><strong>Donut</strong>အားဖြည့်စနစ်</div>
+      </div>
+    </div>
+
+    <div id="winner-overlay">
+      <div class="winner-card">
+        <div class="trophy">🪢🏆💦</div>
+        <div class="w-label">လွန်ဆွဲပွဲ အနိုင်ရရှိသော အသင်း!</div>
+        <div class="w-name" id="winner-team">🔴 အနီအသင်း အနိုင်ရသည်!</div>
+        <div class="w-mvp" id="winner-mvp">👑 MVP အားအစိုက်ဆုံးသူ: Ko Ko</div>
+        <div class="w-fortune" id="winner-fortune">၂၀၂၇ မှာ အခက်အခဲမှန်သမျှကို စုပေါင်းအားနဲ့ အနိုင်ယူပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!</div>
+        <div class="w-timer" id="winner-timer">နောက်တစ်ပွဲ စတင်ရန် 5 စက္ကန့်...</div>
+      </div>
+    </div>
+  </div>
+
+  <aside id="control-panel">
+    <div class="panel-header">
+      <h2>🎮 LIVE Studio Control</h2>
+      <span class="status-pill" id="model-badge">3D Procedural</span>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">1. TikTok LIVE Studio Link</div>
+      <button class="btn btn-gold" id="btn-copy-live">📋 Copy LIVE Link (?live=1)</button>
+      <label class="toggle-row">
+        <span>Auto-Demo ပိတ်ထားမယ် (demo=0)</span>
+        <input type="checkbox" id="chk-live-nodemo" checked />
+      </label>
+      <button class="btn" id="btn-clean-view">👁️ Clean View (H)</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">2. Mixamo 3D Character (.GLB)</div>
+      <div class="glb-info" id="glb-status">
+        <strong>Auto-Check:</strong> <code>./models/tugger.glb</code> မတွေ့သေးပါ — လက်ရှိ 3D ခါးတောင်းကျိုက် လွန်ဆွဲသမား ၁၀ ဦးဖြင့် ပြသနေပါသည်။
+      </div>
+      <input type="file" id="glb-file-input" accept=".glb,.gltf" style="display:none" />
+      <button class="btn btn-cyan" id="btn-load-glb">📂 Test Local .GLB File</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">3. Camera Angle</div>
+      <div class="btn-grid-3">
+        <button class="btn active-cam" data-cam="action">Action</button>
+        <button class="btn" data-cam="side">Side</button>
+        <button class="btn" data-cam="wide">Wide</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">4. Test TikTok Events</div>
+      <div class="btn-grid">
+        <button class="btn" id="btn-like">❤️ Like ဆွဲ (Space)</button>
+        <button class="btn" id="btn-rose">🌹 သဲသုတ်ဆွဲ (R)</button>
+        <button class="btn" id="btn-oil">🍦 ဆီလောင်း Troll (T)</button>
+        <button class="btn" id="btn-donut">🍩 အားဖြည့် (W)</button>
+      </div>
+      <button class="btn btn-red" id="btn-mega">🚀 မဟာအားတိုး Finisher (G)</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">5. Settings & TikFinity</div>
+      <label class="toggle-row">
+        <span>Auto-Demo (အလိုအလျောက်စမ်း)</span>
+        <input type="checkbox" id="chk-demo" checked />
+      </label>
+      <label class="toggle-row">
+        <span>အသံဖွင့်မယ် (Web Audio)</span>
+        <input type="checkbox" id="chk-sound" checked />
+      </label>
+      <div id="ws-status">TikFinity WS: Standby (URL တွင် ?ws=ws://localhost:21213 ထည့်နိုင်)</div>
+      <button class="btn" id="btn-reset">🔄 ပွဲအသစ်ပြန်စမယ်</button>
+    </div>
+  </aside>
+
+  <button id="clean-hint">Control ပြန်ဖွင့်ရန် (H)</button>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+
+    // --- URL Params ---
+    const params = new URLSearchParams(window.location.search);
+    const isLiveMode = params.get('live') === '1';
+    const paramDemo = params.get('demo');
+    const paramMute = params.get('mute') === '1';
+    const wsUrl = params.get('ws') || '';
+
+    if (isLiveMode) document.body.classList.add('live-mode');
+
+    // --- State ---
+    let soundEnabled = !paramMute;
+    let demoEnabled = paramDemo !== null ? paramDemo === '1' : !isLiveMode;
+    let camMode = 'action';
+    let roundActive = true;
+    let roundResetTimer = 0;
+    let camDragAngle = 0;
+    let isDragging = false;
+    let lastDragX = 0;
+    let cameraShake = 0;
+
+    // Rope position: -4.2 (Red wins) to +4.2 (Gold wins)
+    const WIN_THRESHOLD = 3.8;
+    let ropeOffset = 0;
+    let ropeVel = 0;
+    let redSlipTimer = 0;
+    let goldSlipTimer = 0;
+    let redBoostTimer = 0;
+    let goldBoostTimer = 0;
+
+    const TEAM_SIZE = 5; // 5 pullers per side gripping the SINGLE central rope
+    const DEMO_RED = ['Ko Ko', 'Kyaw Gyi', 'Aung Aung', 'Min Khant', 'Zin Ko'];
+    const DEMO_GOLD = ['Su Su', 'May Thu', 'Hnin Wai', 'Thandar', 'Phyu Phyu'];
+    const FORTUNES = [
+      '၂၀၂၇ မှာ အခက်အခဲမှန်သမျှကို စုပေါင်းအားနဲ့ အနိုင်ယူပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!',
+      'နှစ်သစ်မှာ လာဘ်လာဘတွေ ကိုယ့်ဘက်ကို တရွတ်တိုက် ဆွဲယူနိုင်မယ့် ကံထူးရှင်!',
+      'ဘယ်လောက်ပဲ အတားအဆီးများများ မပြုတ်ကျဘဲ အောင်ပွဲခံမယ့် ၂၀၂၇!',
+      'ဒီနှစ်ထဲမှာ စိတ်ချမ်းသာမှုအပြည့်နဲ့ အလုပ်အကိုင် အောင်မြင်တိုးတက်မယ်!'
+    ];
+
+    const hallOfFame = new Map();
+    const userTeamMap = new Map();
+    const mvpDamage = new Map();
+    const pullers = [];
+    const particles = [];
+    const lanterns = [];
+
+    let loadedGLTF = null;
+    const gltfLoader = new GLTFLoader();
+
+    // --- Web Audio Synthesizer ---
+    let audioCtx = null;
+    function getAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'pull') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.1);
+      } else if (type === 'turbo') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(380, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.22);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now); osc.stop(now + 0.24);
+      } else if (type === 'oil') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.35);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.start(now); osc.stop(now + 0.38);
+      } else if (type === 'win') {
+        [523, 659, 784, 1046].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + i * 0.1);
+          g.gain.setValueAtTime(0.2, now + i * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.34);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.35);
+        });
+      }
+    }
+
+    // --- Three.js Scene ---
+    const canvas = document.getElementById('three-canvas');
+    const stageWrap = document.getElementById('stage-wrap');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f1d);
+    scene.fog = new THREE.FogExp2(0x0b0f1d, 0.024);
+
+    const camera = new THREE.PerspectiveCamera(46, 9 / 16, 0.1, 100);
+    camera.position.set(0, 4.8, 12.2);
+
+    function handleResize() {
+      const w = stageWrap.clientWidth;
+      const h = stageWrap.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    // --- Lighting ---
+    scene.add(new THREE.HemisphereLight(0x8bb8ff, 0x241a10, 0.95));
+
+    const dirLight = new THREE.DirectionalLight(0xffe0b2, 1.85);
+    dirLight.position.set(6, 18, 11);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    scene.add(dirLight);
+
+    const centerSpot = new THREE.PointLight(0xf5c542, 4.0, 22);
+    centerSpot.position.set(0, 7.5, 2.5);
+    scene.add(centerSpot);
+
+    // --- Festival Ground & Central Mud Pit ---
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(30, 48),
+      new THREE.MeshStandardMaterial({ color: 0x2b2118, roughness: 0.94 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Central Mud/Water Pit
+    const mudPit = new THREE.Mesh(
+      new THREE.CircleGeometry(2.1, 36),
+      new THREE.MeshStandardMaterial({ color: 0x3b2818, roughness: 0.18, metalness: 0.55 })
+    );
+    mudPit.rotation.x = -Math.PI / 2;
+    mudPit.position.y = 0.02;
+    scene.add(mudPit);
+
+    const mudRim = new THREE.Mesh(
+      new THREE.RingGeometry(2.05, 2.22, 36),
+      new THREE.MeshBasicMaterial({ color: 0xf5c542, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+    );
+    mudRim.rotation.x = -Math.PI / 2;
+    mudRim.position.y = 0.03;
+    scene.add(mudRim);
+
+    // Center Red Foul Line
+    const centerLine = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.14, 9.5),
+      new THREE.MeshBasicMaterial({ color: 0xff4757, side: THREE.DoubleSide })
+    );
+    centerLine.rotation.x = -Math.PI / 2;
+    centerLine.position.y = 0.035;
+    scene.add(centerLine);
+
+    // Pagodas & Floating Paper Lanterns
+    function addPagoda(x, z, scale) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: 0x2c231a, emissive: 0x3b2808, emissiveIntensity: 0.35, roughness: 0.6 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.3, 1.2, 8), mat);
+      base.position.y = 0.6;
+      const bell = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.8, 12), mat);
+      bell.position.y = 2.6;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.4, 8), mat);
+      spire.position.y = 4.6;
+      g.add(base, bell, spire);
+      g.position.set(x, 0, z);
+      g.scale.setScalar(scale);
+      scene.add(g);
+    }
+    addPagoda(-8.5, -17, 2.2);
+    addPagoda(9.5, -19, 2.5);
+
+    const lanternGeo = new THREE.CylinderGeometry(0.22, 0.16, 0.38, 8);
+    const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+    for (let i = 0; i < 22; i++) {
+      const m = new THREE.Mesh(lanternGeo, lanternMat);
+      m.position.set((Math.random() - 0.5) * 24, 1.5 + Math.random() * 14, -5 - Math.random() * 14);
+      m.userData = { speed: 0.3 + Math.random() * 0.4, sway: Math.random() * Math.PI * 2 };
+      scene.add(m);
+      lanterns.push(m);
+    }
+
+    // --- SINGLE Central Tug-of-War Rope + Red Center Ribbon ---
+    const ROPE_Y = 0.96;
+    const ropeGroup = new THREE.Group();
+    ropeGroup.position.set(0, ROPE_Y, 0);
+    scene.add(ropeGroup);
+
+    const ropeMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.075, 22, 16),
+      new THREE.MeshStandardMaterial({ color: 0xc29b61, roughness: 0.85 })
+    );
+    ropeMesh.rotation.z = Math.PI / 2;
+    ropeMesh.castShadow = true;
+    ropeGroup.add(ropeMesh);
+
+    // Twisted rope spiral rings along the single rope
+    const twistMat = new THREE.MeshStandardMaterial({ color: 0x8a6632, roughness: 0.9 });
+    for (let rx = -10; rx <= 10; rx += 0.45) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.015, 6, 12), twistMat);
+      ring.rotation.y = Math.PI / 2;
+      ring.rotation.x = rx * 0.8;
+      ring.position.x = rx;
+      ropeGroup.add(ring);
+    }
+
+    // Center Red Ribbon Marker tied to the single rope
+    const centerKnot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.11, 0.24, 12),
+      new THREE.MeshStandardMaterial({ color: 0xff2e4c, emissive: 0x991b1b, emissiveIntensity: 0.4 })
+    );
+    centerKnot.rotation.z = Math.PI / 2;
+    const centerRibbon = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.65, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0xff2e4c, emissive: 0xb91c1c, emissiveIntensity: 0.5 })
+    );
+    centerRibbon.position.y = -0.32;
+    ropeGroup.add(centerKnot, centerRibbon);
+
+    // --- Procedural 3D Tug-of-War Puller Builder ---
+    function createProceduralPuller(longyiColor, bandColor) {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xd89f72, roughness: 0.6 });
+      const longyiMat = new THREE.MeshStandardMaterial({ color: longyiColor, roughness: 0.72 });
+      const bandMat = new THREE.MeshStandardMaterial({ color: bandColor, roughness: 0.5 });
+
+      const hips = new THREE.Group();
+      hips.position.set(0, 0.82, 0);
+      root.add(hips);
+
+      const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.3, 0.24), longyiMat);
+      hips.add(pelvis);
+
+      // Torso (Leans strongly backward while pulling!)
+      const torso = new THREE.Group();
+      torso.position.set(0, 0.15, 0);
+      hips.add(torso);
+
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.48, 0.22), skinMat);
+      chest.position.y = 0.24;
+      chest.castShadow = true;
+      torso.add(chest);
+
+      const head = new THREE.Group();
+      head.position.set(0, 0.58, 0);
+      torso.add(head);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), skinMat);
+      const headband = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.028, 8, 16), bandMat);
+      headband.rotation.x = Math.PI / 2;
+      headband.position.y = 0.05;
+      head.add(skull, headband);
+
+      function makeLimb(len, rTop, rBot, mat) {
+        const g = new THREE.Group();
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 10), mat);
+        m.position.y = -len / 2;
+        m.castShadow = true;
+        g.add(m);
+        return g;
+      }
+
+      // Both Arms extended forward gripping the SINGLE central rope
+      const armL = makeLimb(0.56, 0.058, 0.048, skinMat);
+      armL.position.set(-0.22, 0.42, 0.04);
+      armL.rotation.x = -1.35;
+
+      const armR = makeLimb(0.56, 0.058, 0.048, skinMat);
+      armR.position.set(0.22, 0.42, -0.04);
+      armR.rotation.x = -1.35;
+      torso.add(armL, armR);
+
+      // Braced Legs planted on the ground
+      const legL = makeLimb(0.76, 0.08, 0.06, longyiMat);
+      legL.position.set(-0.12, -0.06, 0.12);
+      legL.rotation.x = -0.38;
+
+      const legR = makeLimb(0.76, 0.08, 0.06, longyiMat);
+      legR.position.set(0.12, -0.06, -0.12);
+      legR.rotation.x = 0.22;
+      hips.add(legL, legR);
+
+      root.userData.rig = { hips, torso, head, armL, armR, legL, legR };
+      return root;
+    }
+
+    // --- Mixamo GLB Instancing ---
+    function createMixamoInstance() {
+      const cloned = cloneSkeleton(loadedGLTF.scene);
+      const box = new THREE.Box3().setFromObject(cloned);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const scale = size.y > 0.01 ? 1.62 / size.y : 1;
+      cloned.scale.setScalar(scale);
+      cloned.traverse(obj => {
+        if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+      });
+
+      const mixer = new THREE.AnimationMixer(cloned);
+      const actions = {};
+      loadedGLTF.animations.forEach((clip, idx) => {
+        const n = clip.name.toLowerCase();
+        const act = mixer.clipAction(clip);
+        if (n.includes('pull') || n.includes('tug')) actions.pull = act;
+        else if (n.includes('fall')) actions.fall = act;
+        else if (n.includes('win') || n.includes('victory')) actions.win = act;
+        if (idx === 0 && !actions.default) actions.default = act;
+      });
+      const startAct = actions.pull || actions.default;
+      if (startAct) startAct.play();
+      return { mesh: cloned, mixer, actions };
+    }
+
+    function loadGLBFromURL(url, labelText) {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          loadedGLTF = gltf;
+          document.getElementById('model-badge').textContent = 'Mixamo .GLB';
+          document.getElementById('glb-status').innerHTML = `<strong>Loaded!</strong> ${labelText} (${gltf.animations.length} animations)`;
+          pullers.forEach(p => {
+            scene.remove(p.group);
+            const inst = createMixamoInstance();
+            const wrap = new THREE.Group();
+            wrap.add(inst.mesh);
+            p.group = wrap;
+            p.mixer = inst.mixer;
+            p.actions = inst.actions;
+            p.isMixamo = true;
+            scene.add(wrap);
+          });
+          showBanner('🧬 Mixamo 3D Loaded!', `${gltf.animations.length} Motion Clips အသင့်ဖြစ်ပါပြီ`);
+        },
+        undefined,
+        () => {}
+      );
+    }
+
+    // --- Build 5 Red Pullers (Left) & 5 Gold Pullers (Right) along the SINGLE rope ---
+    const labelLayer = document.getElementById('label-layer');
+
+    function initPullers() {
+      for (let i = 0; i < TEAM_SIZE; i++) {
+        // Red Team (Left, negative X, facing +X toward center)
+        const rGroup = createProceduralPuller(0xdc2626, 0xfef08a);
+        scene.add(rGroup);
+        const rTag = document.createElement('div');
+        rTag.className = 'puller-tag';
+        rTag.textContent = `🔴 ${DEMO_RED[i]}`;
+        labelLayer.appendChild(rTag);
+        pullers.push({
+          team: 'red',
+          slot: i,
+          baseDist: 2.35 + i * 1.15,
+          zJitter: (i % 2 === 0 ? 0.14 : -0.14),
+          name: DEMO_RED[i],
+          phase: i * 0.9,
+          group: rGroup,
+          mixer: null,
+          isMixamo: false,
+          tagEl: rTag
+        });
+
+        // Gold Team (Right, positive X, facing -X toward center)
+        const gGroup = createProceduralPuller(0xd97706, 0xff4757);
+        scene.add(gGroup);
+        const gTag = document.createElement('div');
+        gTag.className = 'puller-tag';
+        gTag.textContent = `🟡 ${DEMO_GOLD[i]}`;
+        labelLayer.appendChild(gTag);
+        pullers.push({
+          team: 'gold',
+          slot: i,
+          baseDist: 2.35 + i * 1.15,
+          zJitter: (i % 2 === 0 ? -0.14 : 0.14),
+          name: DEMO_GOLD[i],
+          phase: i * 0.9 + 0.5,
+          group: gGroup,
+          mixer: null,
+          isMixamo: false,
+          tagEl: gTag
+        });
+      }
+    }
+    initPullers();
+    loadGLBFromURL('./models/tugger.glb', 'models/tugger.glb');
+
+    // --- 3D Dust & Mud Splash Particles ---
+    const pGeo = new THREE.SphereGeometry(0.09, 6, 6);
+    function spawnParticles(x, y, z, colorHex, count = 14, speed = 3.8) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(pGeo, mat);
+        m.position.set(x, y, z);
+        particles.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * speed,
+          vy: 1.5 + Math.random() * speed,
+          vz: (Math.random() - 0.5) * speed,
+          life: 1.0
+        });
+        scene.add(m);
+      }
+    }
+
+    // --- Banner & HoF ---
+    let bannerTimeout = null;
+    function showBanner(title, desc) {
+      const b = document.getElementById('event-banner');
+      document.getElementById('ev-title').textContent = title;
+      document.getElementById('ev-desc').textContent = desc;
+      b.classList.add('show');
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => b.classList.remove('show'), 2500);
+    }
+
+    function renderHoF() {
+      const bar = document.getElementById('hof-bar');
+      const entries = [...hallOfFame.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!entries.length) {
+        bar.innerHTML = `<div class="hof-chip"><span class="crown">👑</span> လွန်ဆွဲချန်ပီယံ မရှိသေးပါ</div>`;
+        return;
+      }
+      bar.innerHTML = entries.map(([n, w], i) =>
+        `<div class="hof-chip"><span class="crown">${i === 0 ? '👑' : '🏅'}</span> ${n} (${w})</div>`
+      ).join('');
+    }
+
+    function assignTeam(username, commentText = '') {
+      if (userTeamMap.has(username)) return userTeamMap.get(username);
+      const c = commentText.toLowerCase();
+      let team = (c.includes('2') || c.includes('gold') || c.includes('ရွှေ')) ? 'gold'
+               : (c.includes('1') || c.includes('red') || c.includes('နီ')) ? 'red'
+               : (Math.random() < 0.5 ? 'red' : 'gold');
+      userTeamMap.set(username, team);
+
+      // Put active viewer's name on a puller slot
+      const teamPullers = pullers.filter(p => p.team === team);
+      const slot = teamPullers[Math.floor(Math.random() * teamPullers.length)];
+      slot.name = username;
+      slot.tagEl.textContent = `${team === 'red' ? '🔴' : '🟡'} ${username}`;
+      return team;
+    }
+
+    // --- TikTok Event API ---
+    window.triggerTikTokEvent = function(type, username = 'Viewer', avatarUrl = '', extra = {}) {
+      if (!roundActive) return;
+      const team = assignTeam(username, extra.comment || '');
+      const dir = team === 'red' ? -1 : 1; // -1 pulls left (Red), +1 pulls right (Gold)
+      const isSlipping = team === 'red' ? redSlipTimer > 0 : goldSlipTimer > 0;
+      const isBoosted = team === 'red' ? redBoostTimer > 0 : goldBoostTimer > 0;
+      const slipFactor = isSlipping ? 0.35 : 1.0;
+      const boostFactor = isBoosted ? 1.45 : 1.0;
+
+      if (type === 'like' || type === 'comment') {
+        const pullForce = 0.24 * slipFactor * boostFactor;
+        ropeVel += dir * pullForce;
+        mvpDamage.set(username, (mvpDamage.get(username) || 0) + 1);
+        playSound('pull');
+        spawnParticles(ropeOffset + dir * 2.5, 0.15, 0, 0xd6b88d, 4, 2.0);
+      } else if (type === 'rose' || type === 'sand') {
+        if (team === 'red') { redBoostTimer = 4.5; redSlipTimer = 0; }
+        else { goldBoostTimer = 4.5; goldSlipTimer = 0; }
+        ropeVel += dir * 0.95;
+        mvpDamage.set(username, (mvpDamage.get(username) || 0) + 5);
+        cameraShake = 0.16;
+        playSound('turbo');
+        spawnParticles(ropeOffset + dir * 3.0, 0.3, 0, 0xf5c542, 16, 4.2);
+        showBanner(`🌹 ${username} သဲသုတ်အားဆွဲ Turbo!`, `${team === 'red' ? '🔴 အနီအသင်း' : '🟡 ရွှေအသင်း'} တအားဆွဲနေပြီ!`);
+      } else if (type === 'oil' || type === 'icecream') {
+        if (team === 'red') { goldSlipTimer = 4.0; ropeVel -= 0.75; }
+        else { redSlipTimer = 4.0; ropeVel += 0.75; }
+        mvpDamage.set(username, (mvpDamage.get(username) || 0) + 4);
+        playSound('oil');
+        spawnParticles(ropeOffset - dir * 3.2, 0.6, 0, 0x1e293b, 18, 4.5);
+        showBanner(`🍦 ${username} ဆီလောင်း Troll!`, `${team === 'red' ? '🟡 ရွှေအသင်း' : '🔴 အနီအသင်း'} ခြေချော်ကုန်ပြီ!`);
+      } else if (type === 'donut' || type === 'water') {
+        if (team === 'red') { redBoostTimer = 5.0; redSlipTimer = 0; }
+        else { goldBoostTimer = 5.0; goldSlipTimer = 0; }
+        ropeVel += dir * 0.85;
+        mvpDamage.set(username, (mvpDamage.get(username) || 0) + 4);
+        playSound('turbo');
+        showBanner(`🍩 ${username} အားဖြည့်စနစ်!`, 'တစ်သင်းလုံး ခွန်အားတွေ တိုးလာပြီ!');
+      } else if (type === 'mega' || type === 'biggift') {
+        ropeVel += dir * 2.2;
+        mvpDamage.set(username, (mvpDamage.get(username) || 0) + 15);
+        cameraShake = 0.35;
+        playSound('turbo');
+        spawnParticles(ropeOffset, 1.0, 0, 0xff4757, 26, 5.5);
+        showBanner(`🚀 ${username} မဟာအားတိုး Finisher!`, 'ဧရာမလွန်ကြိုးကြီးကို တစ်ချက်တည်း ဆွဲယူလိုက်ပြီ!');
+      }
+    };
+
+    function triggerWin(winningTeam) {
+      if (!roundActive) return;
+      roundActive = false;
+      roundResetTimer = 5.5;
+      playSound('win');
+
+      // Mud splash for losing team!
+      const loseDir = winningTeam === 'red' ? 1 : -1;
+      spawnParticles(loseDir * 1.2, 0.3, 0, 0x5c4033, 35, 6.2);
+
+      // Find MVP
+      let topUser = winningTeam === 'red' ? DEMO_RED[0] : DEMO_GOLD[0];
+      let maxPts = -1;
+      mvpDamage.forEach((pts, u) => {
+        if (pts > maxPts) { maxPts = pts; topUser = u; }
+      });
+
+      hallOfFame.set(topUser, (hallOfFame.get(topUser) || 0) + 1);
+      renderHoF();
+
+      document.getElementById('winner-team').textContent =
+        winningTeam === 'red' ? '🔴 အနီအသင်း အနိုင်ရရှိသည်!' : '🟡 ရွှေအသင်း အနိုင်ရရှိသည်!';
+      document.getElementById('winner-mvp').textContent = `👑 MVP အားအစိုက်ဆုံးသူ: ${topUser}`;
+      document.getElementById('winner-fortune').textContent = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+      document.getElementById('winner-overlay').classList.add('show');
+    }
+
+    function resetRound() {
+      roundActive = true;
+      ropeOffset = 0;
+      ropeVel = 0;
+      redSlipTimer = 0;
+      goldSlipTimer = 0;
+      redBoostTimer = 0;
+      goldBoostTimer = 0;
+      mvpDamage.clear();
+      document.getElementById('winner-overlay').classList.remove('show');
+    }
+
+    // --- Animation Loop ---
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+    let demoCooldown = 0.45;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Lanterns
+      lanterns.forEach(l => {
+        l.position.y += l.userData.speed * dt;
+        l.position.x += Math.sin(elapsed + l.userData.sway) * 0.12 * dt;
+        if (l.position.y > 16) l.position.y = 1.2;
+      });
+
+      // Demo Mode
+      if (demoEnabled && roundActive) {
+        demoCooldown -= dt;
+        if (demoCooldown <= 0) {
+          demoCooldown = 0.35 + Math.random() * 0.45;
+          const isRed = Math.random() < 0.5;
+          const nm = isRed ? DEMO_RED[Math.floor(Math.random() * DEMO_RED.length)] : DEMO_GOLD[Math.floor(Math.random() * DEMO_GOLD.length)];
+          const r = Math.random();
+          if (r < 0.74) window.triggerTikTokEvent('like', nm);
+          else if (r < 0.86) window.triggerTikTokEvent('rose', nm);
+          else if (r < 0.93) window.triggerTikTokEvent('oil', nm);
+          else if (r < 0.98) window.triggerTikTokEvent('donut', nm);
+          else window.triggerTikTokEvent('mega', nm);
+        }
+      }
+
+      if (!roundActive) {
+        roundResetTimer -= dt;
+        document.getElementById('winner-timer').textContent = `နောက်တစ်ပွဲ စတင်ရန် ${Math.max(0, Math.ceil(roundResetTimer))} စက္ကန့်...`;
+        if (roundResetTimer <= 0) resetRound();
+      }
+
+      if (redSlipTimer > 0) redSlipTimer -= dt;
+      if (goldSlipTimer > 0) goldSlipTimer -= dt;
+      if (redBoostTimer > 0) redBoostTimer -= dt;
+      if (goldBoostTimer > 0) goldBoostTimer -= dt;
+
+      // Rope Physics
+      if (roundActive) {
+        ropeVel *= Math.pow(0.18, dt); // friction damping
+        ropeOffset += ropeVel * dt;
+        if (ropeOffset <= -WIN_THRESHOLD) {
+          ropeOffset = -WIN_THRESHOLD;
+          triggerWin('red');
+        } else if (ropeOffset >= WIN_THRESHOLD) {
+          ropeOffset = WIN_THRESHOLD;
+          triggerWin('gold');
+        }
+      }
+
+      // Update SINGLE Rope Position & Tension Vibration
+      const tensionVib = Math.sin(elapsed * 38) * Math.min(0.025, Math.abs(ropeVel) * 0.015);
+      ropeGroup.position.set(ropeOffset, ROPE_Y + tensionVib, 0);
+
+      // Update HUD Balance Bar
+      const redPct = Math.round(50 - (ropeOffset / WIN_THRESHOLD) * 50);
+      const goldPct = 100 - redPct;
+      document.getElementById('pct-red').textContent = `🔴 အနီအသင်း ${redPct}%`;
+      document.getElementById('pct-gold').textContent = `${goldPct}% ရွှေအသင်း 🟡`;
+      document.getElementById('bar-red').style.width = `${redPct}%`;
+      document.getElementById('bar-pin').style.left = `${redPct}%`;
+
+      // Update All 10 Pullers along the SINGLE Rope
+      const stageW = stageWrap.clientWidth;
+      const stageH = stageWrap.clientHeight;
+
+      pullers.forEach(p => {
+        const isRed = p.team === 'red';
+        const dir = isRed ? -1 : 1;
+        const px = ropeOffset + dir * p.baseDist;
+        const slipping = isRed ? redSlipTimer > 0 : goldSlipTimer > 0;
+        const boosted = isRed ? redBoostTimer > 0 : goldBoostTimer > 0;
+
+        // Check if pulled into center mud pit!
+        const inMud = Math.abs(px) < 1.85 && !roundActive;
+        const py = inMud ? -0.35 : 0;
+
+        p.group.position.set(px, py, p.zJitter);
+        p.group.rotation.y = isRed ? Math.PI / 2 : -Math.PI / 2;
+
+        if (p.isMixamo && p.mixer) {
+          p.mixer.update(dt * (boosted ? 1.5 : 1.0));
+        } else if (p.group.userData.rig) {
+          const rig = p.group.userData.rig;
+          p.phase += dt * (boosted ? 11 : 6.5);
+          const heave = Math.sin(p.phase) * 0.1;
+
+          // Lean backward away from center while gripping the single rope
+          rig.torso.rotation.x = slipping ? 0.25 : (-0.36 + heave);
+          rig.armL.rotation.x = -1.25 - heave * 0.5;
+          rig.armR.rotation.x = -1.25 - heave * 0.5;
+          rig.legL.rotation.x = -0.38 + heave * 0.4;
+          rig.legR.rotation.x = 0.22 - heave * 0.4;
+        }
+
+        // Floating label (show front 3 pullers per side clearly)
+        if (p.slot < 3) {
+          p.tagEl.style.display = 'flex';
+          projVec.set(px, py + 1.65, p.zJitter);
+          projVec.project(camera);
+          const tx = (projVec.x * 0.5 + 0.5) * stageW;
+          const ty = (-projVec.y * 0.5 + 0.5) * stageH;
+          p.tagEl.style.left = `${tx}px`;
+          p.tagEl.style.top = `${ty}px`;
+          p.tagEl.classList.toggle('turbo', boosted);
+          p.tagEl.classList.toggle('slip', slipping);
+        } else {
+          p.tagEl.style.display = 'none';
+        }
+      });
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.vy -= 10.5 * dt;
+        pt.mesh.position.x += pt.vx * dt;
+        pt.mesh.position.y += pt.vy * dt;
+        pt.mesh.position.z += pt.vz * dt;
+        pt.life -= dt * 1.3;
+        pt.mesh.scale.setScalar(Math.max(0.01, pt.life));
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      // Camera
+      if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - dt * 1.4);
+      const shakeX = (Math.random() - 0.5) * cameraShake;
+      const shakeY = (Math.random() - 0.5) * cameraShake;
+
+      let desiredPos;
+      if (camMode === 'side') {
+        desiredPos = new THREE.Vector3(ropeOffset * 0.4, 3.6, 9.5);
+      } else if (camMode === 'wide') {
+        desiredPos = new THREE.Vector3(Math.sin(camDragAngle) * 16.5, 7.2, Math.cos(camDragAngle) * 16.5);
+      } else {
+        desiredPos = new THREE.Vector3(ropeOffset * 0.35 + Math.sin(camDragAngle) * 11.8, 4.8, Math.cos(camDragAngle) * 11.8);
+      }
+
+      camera.position.lerp(desiredPos, 0.07);
+      camera.position.x += shakeX;
+      camera.position.y += shakeY;
+      camera.lookAt(ropeOffset * 0.45, 1.0, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // --- UI Controls ---
+    document.getElementById('chk-demo').checked = demoEnabled;
+    document.getElementById('chk-sound').checked = soundEnabled;
+
+    document.getElementById('chk-demo').addEventListener('change', e => demoEnabled = e.target.checked);
+    document.getElementById('chk-sound').addEventListener('change', e => soundEnabled = e.target.checked);
+
+    document.getElementById('btn-like').onclick = () => window.triggerTikTokEvent('like', DEMO_RED[0], '', { comment: '1' });
+    document.getElementById('btn-rose').onclick = () => window.triggerTikTokEvent('rose', DEMO_RED[0], '', { comment: '1' });
+    document.getElementById('btn-oil').onclick = () => window.triggerTikTokEvent('oil', DEMO_RED[0], '', { comment: '1' });
+    document.getElementById('btn-donut').onclick = () => window.triggerTikTokEvent('donut', DEMO_GOLD[0], '', { comment: '2' });
+    document.getElementById('btn-mega').onclick = () => window.triggerTikTokEvent('mega', DEMO_RED[0], '', { comment: '1' });
+    document.getElementById('btn-reset').onclick = resetRound;
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        camMode = btn.dataset.cam;
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active-cam'));
+        btn.classList.add('active-cam');
+      });
+    });
+
+    const glbInput = document.getElementById('glb-file-input');
+    document.getElementById('btn-load-glb').onclick = () => glbInput.click();
+    glbInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      loadGLBFromURL(URL.createObjectURL(file), file.name);
+    });
+
+    document.getElementById('btn-copy-live').onclick = () => {
+      const noDemo = document.getElementById('chk-live-nodemo').checked;
+      const u = new URL(window.location.href);
+      u.searchParams.set('live', '1');
+      u.searchParams.set('demo', noDemo ? '0' : '1');
+      navigator.clipboard.writeText(u.toString()).then(() => {
+        showBanner('📋 LIVE Link ကူးပြီးပါပြီ!', 'TikTok LIVE Studio → Add Source → Link မှာ ထည့်ပါ');
+      });
+    };
+
+    function toggleClean() { document.body.classList.toggle('clean-view'); }
+    document.getElementById('btn-clean-view').onclick = toggleClean;
+    document.getElementById('clean-hint').onclick = toggleClean;
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space') { e.preventDefault(); window.triggerTikTokEvent('like', DEMO_RED[0], '', { comment: '1' }); }
+      else if (e.key.toLowerCase() === 'r') window.triggerTikTokEvent('rose', DEMO_RED[0], '', { comment: '1' });
+      else if (e.key.toLowerCase() === 't') window.triggerTikTokEvent('oil', DEMO_RED[0], '', { comment: '1' });
+      else if (e.key.toLowerCase() === 'w') window.triggerTikTokEvent('donut', DEMO_GOLD[0], '', { comment: '2' });
+      else if (e.key.toLowerCase() === 'g') window.triggerTikTokEvent('mega', DEMO_RED[0], '', { comment: '1' });
+      else if (e.key.toLowerCase() === 'h' || e.key === 'Escape') toggleClean();
+    });
+
+    canvas.addEventListener('pointerdown', e => { isDragging = true; lastDragX = e.clientX; });
+    window.addEventListener('pointerup', () => isDragging = false);
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      camDragAngle -= (e.clientX - lastDragX) * 0.008;
+      lastDragX = e.clientX;
+    });
+
+    window.__TIKFINITY_WS_URL__ = wsUrl;
+  </script>
+  <script src="./tikfinity-bridge.js"></script>
+</body>
+</html>

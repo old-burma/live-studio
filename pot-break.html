@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>မြန်မာ့ရိုးရာ မျက်စိမှိတ် အိုးရိုက်ပွဲ — ULTRA HD Festival Edition</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans Myanmar, Padauk & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Outfit:wght@500;700;900&family=Padauk:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans Myanmar', 'Padauk', 'Outfit', sans-serif;
+      background: radial-gradient(circle at 20% 15%, #111827 0%, #070910 65%, #030408 100%);
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Outfit', 'Noto Sans Myanmar', sans-serif;
+    }
+
+    /* Sleek Dark Silver/Gold Glassmorphic Panels */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(18, 24, 38, 0.72), rgba(8, 11, 19, 0.86));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(226, 232, 240, 0.16);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Animated Gold Shimmer Winner Card */
+    @keyframes goldBorderShimmer {
+      0%   { border-color: rgba(250, 204, 21, 0.55); box-shadow: 0 0 38px rgba(250, 204, 21, 0.28), inset 0 0 24px rgba(250, 204, 21, 0.1); }
+      50%  { border-color: rgba(254, 240, 138, 0.95); box-shadow: 0 0 60px rgba(250, 204, 21, 0.55), inset 0 0 32px rgba(250, 204, 21, 0.22); }
+      100% { border-color: rgba(250, 204, 21, 0.55); box-shadow: 0 0 38px rgba(250, 204, 21, 0.28), inset 0 0 24px rgba(250, 204, 21, 0.1); }
+    }
+
+    .glass-gold {
+      background: linear-gradient(155deg, rgba(36, 26, 14, 0.92), rgba(10, 12, 20, 0.96));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 2px solid rgba(250, 204, 21, 0.7);
+      animation: goldBorderShimmer 2.4s ease-in-out infinite;
+    }
+
+    /* 9:16 TikTok LIVE Portrait Stage */
+    #stage-container {
+      aspect-ratio: 9 / 16;
+      height: min(94vh, 860px);
+      max-width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #070a18;
+      border: 1.5px solid rgba(203, 213, 225, 0.28);
+      box-shadow: 0 0 65px rgba(0, 0, 0, 0.88), 0 0 24px rgba(250, 204, 21, 0.16);
+    }
+
+    @media (max-width: 640px) {
+      #stage-container {
+        width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0 !important;
+        border: none;
+      }
+    }
+
+    /* Alert Banner Pop */
+    @keyframes bannerPop {
+      0%   { opacity: 0; transform: translate(-50%, -22px) scale(0.86); }
+      14%  { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+      22%  { transform: translate(-50%, 0) scale(1); }
+      85%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -14px) scale(0.94); }
+    }
+
+    .alert-banner {
+      animation: bannerPop 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Winner Modal Pop */
+    @keyframes modalPop {
+      0%   { opacity: 0; transform: scale(0.75) translateY(24px); }
+      68%  { opacity: 1; transform: scale(1.03) translateY(-3px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .winner-pop {
+      animation: modalPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+
+    /* ========================================================= */
+    /* URL-DRIVEN LIVE STUDIO AUTO-CLEAN MODE (?live=1)          */
+    /* ========================================================= */
+    body.live-mode {
+      background: transparent !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+
+    body.live-mode #control-panel,
+    body.live-mode #toggle-panel-btn,
+    body.live-mode #copy-toast {
+      display: none !important;
+    }
+
+    body.live-mode #stage-container {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: 100vw !important;
+      max-height: 100vh !important;
+      aspect-ratio: auto !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row items-center justify-center lg:gap-6 lg:p-4 select-none">
+
+  <!-- Copy Confirmation Toast -->
+  <div id="copy-toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-emerald-500 text-slate-950 font-bold text-xs shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300">
+    ✅ LIVE Studio Link (?live=1) Copy ကူးပြီးပါပြီ!
+  </div>
+
+  <!-- Subtle Restore / Mobile Drawer Button -->
+  <button id="toggle-panel-btn"
+    class="fixed top-3 right-3 z-50 glass-panel px-3 py-1.5 rounded-full text-xs font-bold text-slate-200 hover:border-amber-400/60 flex items-center gap-1.5 shadow-lg active:scale-95 transition opacity-80 hover:opacity-100">
+    <span>🎛️</span>
+    <span id="toggle-panel-label">Control</span>
+  </button>
+
+  <!-- ========================================================= -->
+  <!-- 9:16 TIKTOK LIVE PORTRAIT STAGE (Window Capture Area)     -->
+  <!-- ========================================================= -->
+  <main id="stage-container" class="rounded-[26px] flex flex-col justify-between">
+    <!-- Main 60FPS ULTRA HD HTML5 Canvas -->
+    <canvas id="game-canvas" class="absolute inset-0 w-full h-full block z-0"></canvas>
+
+    <!-- Dynamic Troll & Event Banners -->
+    <div id="banner-layer" class="absolute top-[112px] left-0 right-0 z-20 pointer-events-none px-3"></div>
+
+    <!-- TOP GLASSMORPHIC HUD: Round, Pots Left, Crowd Counter & Hall of Fame -->
+    <header class="relative z-10 px-2.5 pt-2.5 flex flex-col gap-1.5 pointer-events-none">
+      <div class="glass-panel rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-sm">🏺</span>
+          <h1 class="text-[11.5px] sm:text-xs font-extrabold text-amber-200 tracking-wide truncate">
+            ဝိုင်းလု အိုးရိုက်ပွဲ
+          </h1>
+          <span class="px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-300/40 text-[9.5px] font-display font-bold text-amber-200 shrink-0">
+            R<span id="round-num">1</span>
+          </span>
+          <span class="px-1.5 py-0.5 rounded bg-orange-500/20 border border-orange-400/35 text-[9.5px] font-bold text-orange-200 shrink-0">
+            🏺 <span id="pots-left">5</span>/5
+          </span>
+        </div>
+        <div class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-200 shrink-0 flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>👥 <span id="crowd-count" class="font-display font-extrabold text-white">0</span></span>
+        </div>
+      </div>
+
+      <!-- Top 3 Hall of Fame Bar -->
+      <div class="glass-panel rounded-xl px-2.5 py-1 flex items-center justify-between gap-1.5 text-[10px]">
+        <span class="font-bold text-amber-300 shrink-0">🏆 HOF:</span>
+        <div class="flex items-center gap-1.5 overflow-hidden flex-1 justify-end">
+          <div class="flex items-center gap-1 bg-white/5 px-1.5 py-0.5 rounded-md border border-amber-400/30 min-w-0">
+            <span>🥇</span>
+            <span id="hof-1-name" class="font-bold text-amber-200 truncate max-w-[54px]">---</span>
+            <span id="hof-1-wins" class="font-display text-amber-400 font-bold">0</span>
+          </div>
+          <div class="flex items-center gap-1 bg-white/5 px-1.5 py-0.5 rounded-md border border-slate-300/20 min-w-0">
+            <span>🥈</span>
+            <span id="hof-2-name" class="font-bold text-slate-200 truncate max-w-[50px]">---</span>
+            <span id="hof-2-wins" class="font-display text-slate-400 font-bold">0</span>
+          </div>
+          <div class="flex items-center gap-1 bg-white/5 px-1.5 py-0.5 rounded-md border border-orange-400/20 min-w-0">
+            <span>🥉</span>
+            <span id="hof-3-name" class="font-bold text-orange-200 truncate max-w-[50px]">---</span>
+            <span id="hof-3-wins" class="font-display text-orange-400 font-bold">0</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MIDDLE CLICKABLE ZONE (Tap anywhere to spawn/boost a viewer) -->
+    <div id="stage-tap-zone" class="relative z-10 flex-1 cursor-pointer"></div>
+
+    <!-- BOTTOM COMPACT ICON-BASED GIFT GUIDE BAR -->
+    <footer class="relative z-10 px-2.5 pb-2.5 pt-1 pointer-events-none">
+      <div class="glass-panel rounded-2xl px-2 py-2 text-center border border-amber-300/25">
+        <p class="text-[9px] sm:text-[10px] font-bold text-slate-100 leading-snug tracking-tight">
+          ❤️ Like ဝင်ရိုက် <span class="text-slate-500 mx-0.5">|</span>
+          💬 1-5 ရွေးရိုက် <span class="text-slate-500 mx-0.5">|</span>
+          🌹 Rose ရွှေတုတ် <span class="text-slate-500 mx-0.5">|</span>
+          🍦 Ice မူးအောင်လှည့် <span class="text-slate-500 mx-0.5">|</span>
+          🍩 Donut နေရာပြောင်း <span class="text-slate-500 mx-0.5">|</span>
+          🌌 Big မဟာတုတ်
+        </p>
+      </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- GOLDEN POT WINNER & 2027 FORTUNE MODAL OVERLAY            -->
+    <!-- ========================================================= -->
+    <div id="winner-overlay" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+      <div id="winner-card" class="glass-gold rounded-3xl w-full max-w-[338px] p-5 text-center flex flex-col gap-3">
+        <div class="inline-flex items-center justify-center gap-1.5 mx-auto px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/55 text-amber-200 text-xs font-extrabold tracking-wide">
+          <span>🏆</span>
+          <span>ရွှေဆုအိုး ကံထူးရှင်! (၂၀၂၇)</span>
+          <span>🏆</span>
+        </div>
+
+        <!-- Winner Avatar -->
+        <div class="relative w-20 h-20 mx-auto">
+          <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-200 to-orange-500 animate-spin" style="animation-duration: 5s;"></div>
+          <div id="win-avatar" class="absolute inset-1 rounded-full bg-slate-900 flex items-center justify-center text-2xl font-extrabold text-amber-200 overflow-hidden">
+            👑
+          </div>
+        </div>
+
+        <div>
+          <h2 id="win-name" class="text-xl font-extrabold text-white truncate">ကိုမင်း</h2>
+          <p class="text-[11px] text-amber-300/90 mt-0.5">လူအုပ်ကြားထဲကနေ ရွှေအိုးကို လုရိုက်နိုင်ခဲ့ပြီ! 🎉</p>
+        </div>
+
+        <!-- 2027 Burmese Fortune -->
+        <div class="bg-slate-950/85 border border-amber-400/40 rounded-2xl p-3">
+          <div class="text-[10px] uppercase tracking-widest text-amber-400 font-display font-bold mb-1">
+            ၂၀၂၇ နှစ်သစ် ဟောကိန်း
+          </div>
+          <p id="win-fortune" class="text-sm font-bold text-amber-100 leading-relaxed">
+            ၂၀၂၇ မှာ ထီပေါက်ကိန်းရှိပြီး ရွှေမိုးငွေမိုး ရွာမယ့်သူ 💰
+          </p>
+        </div>
+
+        <!-- 6s Auto Countdown -->
+        <div class="flex flex-col gap-1">
+          <div class="flex items-center justify-between text-[11px] text-slate-300">
+            <span>နောက်တစ်ပွဲ အလိုအလျောက် စတင်မည်...</span>
+            <span class="font-display font-bold text-amber-300"><span id="win-sec">6</span>s</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="win-bar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-200 rounded-full transition-all duration-100" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- STREAMER CONTROL & TIKFINITY SIMULATOR PANEL              -->
+  <!-- ========================================================= -->
+  <aside id="control-panel"
+    class="fixed lg:static inset-y-0 right-0 z-40 w-80 max-w-[90vw] lg:w-80 glass-panel lg:rounded-[26px] p-4 flex flex-col gap-3 overflow-y-auto transform translate-x-full lg:translate-x-0 transition-transform duration-300 shadow-2xl">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+      <div>
+        <h2 class="font-display font-bold text-sm text-amber-300 tracking-wide flex items-center gap-1.5">
+          <span>🎛️</span>
+          <span>ULTRA HD CONTROL</span>
+        </h2>
+        <p class="text-[11px] text-slate-400">TikTok LIVE Studio & TikFinity Ready</p>
+      </div>
+      <button id="clean-view-btn"
+        class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 hover:bg-amber-500/30 text-[10px] font-bold text-amber-200 transition">
+        Clean View (H)
+      </button>
+    </div>
+
+    <!-- LIVE Studio Auto-Clean Link Generator -->
+    <div class="bg-amber-500/10 border border-amber-400/35 rounded-2xl p-2.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-extrabold text-amber-200 flex items-center gap-1">
+          <span>📺</span>
+          <span>TikTok LIVE Studio Link</span>
+        </span>
+        <span class="text-[9.5px] font-display font-bold text-amber-300/80">1080×1920</span>
+      </div>
+      <label class="flex items-center gap-2 text-[10.5px] text-slate-200 cursor-pointer select-none">
+        <input id="chk-live-no-demo" type="checkbox" checked class="accent-amber-400 rounded cursor-pointer" />
+        <span>Auto-Demo ပိတ်ထားမယ် (<code class="text-amber-300">demo=0</code>)</span>
+      </label>
+      <button id="btn-copy-live-link"
+        class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-extrabold text-xs hover:brightness-110 active:scale-95 transition shadow-lg flex items-center justify-center gap-1.5">
+        <span>📋</span>
+        <span>Copy LIVE Link (?live=1)</span>
+      </button>
+    </div>
+
+    <!-- Auto-Demo & Sound -->
+    <div class="grid grid-cols-2 gap-2">
+      <button id="btn-auto-demo"
+        class="px-2.5 py-2.5 rounded-xl font-bold text-xs bg-emerald-500/35 border border-emerald-400/50 text-emerald-100 hover:bg-emerald-500/45 active:scale-95 transition flex items-center justify-center gap-1">
+        <span>🤖</span>
+        <span id="auto-demo-text">Auto-Demo: ON</span>
+      </button>
+      <button id="btn-sound"
+        class="px-2.5 py-2.5 rounded-xl font-bold text-xs bg-slate-700/60 border border-white/15 text-slate-100 hover:bg-slate-700 active:scale-95 transition flex items-center justify-center gap-1">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-text">Sound: ON</span>
+      </button>
+    </div>
+
+    <!-- Manual Test Buttons -->
+    <div>
+      <label class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+        Manual Crowd & Troll Simulator
+      </label>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="simCrowdEvent('like')"
+          class="py-2.5 px-2 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-100 text-[11px] font-bold hover:bg-rose-500/35 active:scale-95 transition">
+          ❤️ Like (+Player)
+        </button>
+        <button onclick="simCrowdEvent('comment')"
+          class="py-2.5 px-2 rounded-xl bg-sky-500/25 border border-sky-400/40 text-sky-100 text-[11px] font-bold hover:bg-sky-500/35 active:scale-95 transition">
+          💬 Comment 1-5
+        </button>
+        <button onclick="simCrowdEvent('rose')"
+          class="py-2.5 px-2 rounded-xl bg-pink-500/25 border border-pink-400/40 text-pink-100 text-[11px] font-bold hover:bg-pink-500/35 active:scale-95 transition">
+          🌹 Rose (CRIT + Peek)
+        </button>
+        <button onclick="simCrowdEvent('icecream')"
+          class="py-2.5 px-2 rounded-xl bg-cyan-500/25 border border-cyan-400/40 text-cyan-100 text-[11px] font-bold hover:bg-cyan-500/35 active:scale-95 transition">
+          🍦 Ice Cream (Dizzy)
+        </button>
+        <button onclick="simCrowdEvent('donut')"
+          class="py-2.5 px-2 rounded-xl bg-amber-500/25 border border-amber-400/40 text-amber-100 text-[11px] font-bold hover:bg-amber-500/35 active:scale-95 transition">
+          🍩 Donut (Shuffle)
+        </button>
+        <button onclick="simCrowdEvent('biggift')"
+          class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-purple-500/35 to-amber-500/35 border border-amber-400/60 text-amber-100 text-[11px] font-bold hover:brightness-110 active:scale-95 transition">
+          🌌 Big Gift (-60)
+        </button>
+      </div>
+      <button onclick="startNewRound()"
+        class="mt-2 w-full py-2 px-2 rounded-xl bg-slate-800/90 border border-white/15 text-slate-200 text-[11px] font-bold hover:border-white/35 active:scale-95 transition">
+        🔄 Reset Round
+      </button>
+    </div>
+
+    <!-- Pot HP Selector -->
+    <div>
+      <label class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+        Pot HP (အိုးတစ်လုံးချင်းစီ၏ ခံနိုင်ရည်)
+      </label>
+      <div class="grid grid-cols-3 gap-1.5" id="hp-selector">
+        <button data-hp="50" class="hp-opt py-1.5 rounded-lg text-xs font-display font-bold bg-slate-800/80 border border-white/10 text-slate-300 transition">50 HP</button>
+        <button data-hp="100" class="hp-opt py-1.5 rounded-lg text-xs font-display font-bold bg-amber-500/25 border border-amber-400 text-amber-200 transition">100 HP</button>
+        <button data-hp="200" class="hp-opt py-1.5 rounded-lg text-xs font-display font-bold bg-slate-800/80 border border-white/10 text-slate-300 transition">200 HP</button>
+      </div>
+    </div>
+
+    <!-- Max Crowd Slider -->
+    <div>
+      <div class="flex items-center justify-between text-[10.5px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+        <span>Max Crowd Size</span>
+        <span id="max-crowd-val" class="text-emerald-300 font-display">15 ဦး</span>
+      </div>
+      <input id="max-crowd-slider" type="range" min="6" max="20" step="1" value="15"
+        class="w-full accent-emerald-400 cursor-pointer" />
+    </div>
+
+    <!-- Collapsible TikFinity Integration Hint -->
+    <details class="mt-auto bg-slate-950/75 border border-white/10 rounded-xl p-2.5 text-[10px] text-slate-400">
+      <summary class="cursor-pointer font-bold text-slate-200 select-none">
+        🔌 TikFinity / WebSocket API Guide
+      </summary>
+      <div class="mt-2 space-y-1.5 leading-relaxed">
+        <code class="block bg-slate-900 p-1.5 rounded text-amber-300 font-mono text-[9.5px] break-all">
+          window.triggerTikTokEvent(type, username, avatarUrl, extra)
+        </code>
+        <p><b class="text-slate-200">Types:</b> 'like', 'comment', 'rose', 'icecream', 'donut', 'biggift'</p>
+        <p><b class="text-slate-200">Comment Example:</b><br/>
+          <code class="text-cyan-300">triggerTikTokEvent('comment', 'Ko Min', '', '3')</code>
+        </p>
+      </div>
+    </details>
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- ULTRA HD FESTIVAL ENGINE (2.5D CANVAS + PHYSICS + AUDIO)  -->
+  <!-- ========================================================= -->
+  <script>
+    /**
+     * မြန်မာ့ရိုးရာ မျက်စိမှိတ် အိုးရိုက်ပွဲ — ULTRA HD Festival Edition
+     * 2.5D Layered Burmese Night Festival Canvas + Crowd Physics + Procedural Web Audio
+     */
+
+    // ---------------------------------------------------------
+    // 1. BURMESE DATA: MOCK VIEWERS & 16 FORTUNES
+    // ---------------------------------------------------------
+    const MOCK_VIEWERS = [
+      { name: "ကိုမင်း", color: "#38bdf8", paso: "#0f766e", stripe: "#2dd4bf", shirt: "#f8fafc", female: false },
+      { name: "မေသူ", color: "#f472b6", paso: "#be185d", stripe: "#fbcfe8", shirt: "#fef08a", female: true },
+      { name: "ကျော်ကြီး", color: "#f59e0b", paso: "#9a3412", stripe: "#fdba74", shirt: "#f8fafc", female: false },
+      { name: "သဲလေး", color: "#c084fc", paso: "#6b21a8", stripe: "#e9d5ff", shirt: "#fbcfe8", female: true },
+      { name: "အောင်အောင်", color: "#34d399", paso: "#065f46", stripe: "#6ee7b7", shirt: "#f8fafc", female: false },
+      { name: "နှင်းဝေ", color: "#fb7185", paso: "#9f1239", stripe: "#fecdd3", shirt: "#e0f2fe", female: true },
+      { name: "သူရ", color: "#60a5fa", paso: "#1e40af", stripe: "#93c5fd", shirt: "#f8fafc", female: false },
+      { name: "ယွန်းဝတီ", color: "#facc15", paso: "#854d0e", stripe: "#fef08a", shirt: "#fef9c3", female: true },
+      { name: "မင်းခန့်", color: "#2dd4bf", paso: "#115e59", stripe: "#99f6e4", shirt: "#f8fafc", female: false },
+      { name: "ဆုမြတ်", color: "#e879f9", paso: "#86198f", stripe: "#f5d0fe", shirt: "#f3e8ff", female: true },
+      { name: "Ko Kyaw", color: "#fb923c", paso: "#7c2d12", stripe: "#fed7aa", shirt: "#f8fafc", female: false },
+      { name: "Su Su", color: "#4ade80", paso: "#166534", stripe: "#bbf7d0", shirt: "#dcfce7", female: true },
+      { name: "Htet Aung", color: "#818cf8", paso: "#312e81", stripe: "#c7d2fe", shirt: "#f8fafc", female: false },
+      { name: "Nandar", color: "#f43f5e", paso: "#881337", stripe: "#fda4af", shirt: "#ffe4e6", female: true },
+      { name: "Zayar", color: "#22d3ee", paso: "#155e75", stripe: "#a5f3fc", shirt: "#f8fafc", female: false },
+      { name: "Aye Chan", color: "#a3e635", paso: "#3f6212", stripe: "#d9f99d", shirt: "#ecfccb", female: true }
+    ];
+
+    const BURMESE_FORTUNES_2027 = [
+      "၂၀၂၇ မှာ ထီပေါက်ကိန်းရှိပြီး ရွှေမိုးငွေမိုး ရွာမယ့်သူ 💰",
+      "နှစ်သစ်မှာ ဖူးစာရှင်အစစ်နဲ့ ဆုံဆည်းရမယ့်သူ 💖",
+      "၂၀၂၇ မှာ အလုပ်အကိုင်တိုးတက်ပြီး ရာထူးကြီးရမယ့်သူ 📈",
+      "မထင်မှတ်ထားတဲ့ ကံကောင်းခြင်းကြီး ဝင်လာမယ့်သူ 🌟",
+      "၂၀၂၇ မှာ ကိုယ်ပိုင်လုပ်ငန်းနဲ့ အကြီးအကျယ် အောင်မြင်မယ့်သူ 🚀",
+      "နှစ်သစ်မှာ နိုင်ငံခြားခရီးတွေ ထွက်ရမယ့်သူ ✈️",
+      "လိုချင်နေတဲ့ ဖုန်းအသစ်/ကားအသစ် ပိုင်ဆိုင်ရမယ့်သူ 🚗",
+      "Crush နဲ့ အဆင်ပြေပြီး RS ဖြစ်သွားမယ့်သူ 💌",
+      "အကြွေးကင်းပြီး စုငွေတွေ အဆမတန် တိုးပွားလာမယ့်သူ 💎",
+      "၂၀၂၇ ရဲ့ Lucky Star - ဘာလုပ်လုပ် အောင်မြင်မယ် ⭐",
+      "မိသားစုနဲ့ ပျော်ရွှင်အေးချမ်းစွာ ဖြတ်သန်းရမယ့်သူ 🏡",
+      "၂၀၂၇ မှာ နာမည်ကြီးပြီး လူချစ်လူခင်ပေါမယ့်သူ 👑",
+      "ကျန်းမာရေးအထူးကောင်းမွန်ပြီး အမြဲလန်းဆန်းမယ့်သူ 🌿",
+      "မမျှော်လင့်ထားတဲ့ လက်ဆောင်ကြီးတစ်ခု ရရှိမယ့်သူ 🎁",
+      "နှစ်သစ်မှာ အိမ်အသစ်/ခြံအသစ် ဝယ်နိုင်မယ့်သူ 🏠",
+      "၂၀၂၇ တစ်နှစ်လုံး မျက်နှာပွင့်ပြီး စန်းပွင့်နေမယ့်သူ ✨"
+    ];
+
+    const BURMESE_NUMS = ["၁", "၂", "၃", "၄", "၅"];
+
+    // ---------------------------------------------------------
+    // 2. PROCEDURAL WEB AUDIO API SFX ENGINE
+    // ---------------------------------------------------------
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playBambooWhack(crit = false) {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = crit ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(crit ? 340 : 250, now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + (crit ? 0.14 : 0.08));
+        g.gain.setValueAtTime(crit ? 0.28 : 0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (crit ? 0.15 : 0.09));
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + (crit ? 0.16 : 0.1));
+
+        // Subtle terracotta crack click on crit
+        if (crit) {
+          const c = audioCtx.createOscillator();
+          const cg = audioCtx.createGain();
+          c.type = "square";
+          c.frequency.setValueAtTime(1100, now);
+          c.frequency.exponentialRampToValueAtTime(320, now + 0.05);
+          cg.gain.setValueAtTime(0.09, now);
+          cg.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          c.connect(cg); cg.connect(audioCtx.destination);
+          c.start(now); c.stop(now + 0.06);
+        }
+      } catch (e) {}
+    }
+
+    function playPotShatter() {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const bufSize = audioCtx.sampleRate * 0.28;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.05));
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(1600, now);
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.45, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+        src.start(now);
+      } catch (e) {}
+    }
+
+    function playWaterSplash() {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const bufSize = audioCtx.sampleRate * 0.52;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.16));
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(1400, now);
+        lp.frequency.exponentialRampToValueAtTime(260, now + 0.48);
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.38, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+        src.connect(lp); lp.connect(g); g.connect(audioCtx.destination);
+        src.start(now);
+      } catch (e) {}
+    }
+
+    function playShuffleWhoosh() {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(210, now);
+        o.frequency.exponentialRampToValueAtTime(640, now + 0.16);
+        o.frequency.exponentialRampToValueAtTime(175, now + 0.36);
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + 0.4);
+      } catch (e) {}
+    }
+
+    function playDizzyWhistle() {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(520, now);
+        o.frequency.exponentialRampToValueAtTime(1380, now + 0.22);
+        o.frequency.exponentialRampToValueAtTime(420, now + 0.48);
+        o.frequency.exponentialRampToValueAtTime(1220, now + 0.72);
+        g.gain.setValueAtTime(0.18, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now + 0.78);
+      } catch (e) {}
+    }
+
+    function playFestivalFanfare() {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        // Festive gong/chime arpeggio
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = "triangle";
+          const t = now + idx * 0.085;
+          o.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.22, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t); o.stop(t + 0.68);
+        });
+        // Traditional festive drum beats
+        [0, 0.22, 0.44].forEach(off => {
+          const d = audioCtx.createOscillator();
+          const dg = audioCtx.createGain();
+          d.type = "sine";
+          d.frequency.setValueAtTime(128, now + off);
+          d.frequency.exponentialRampToValueAtTime(36, now + off + 0.16);
+          dg.gain.setValueAtTime(0.35, now + off);
+          dg.gain.exponentialRampToValueAtTime(0.001, now + off + 0.18);
+          d.connect(dg); dg.connect(audioCtx.destination);
+          d.start(now + off); d.stop(now + off + 0.19);
+        });
+      } catch (e) {}
+    }
+
+    // ---------------------------------------------------------
+    // 3. GAME STATE & ENVIRONMENTAL ENTITIES
+    // ---------------------------------------------------------
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const stageEl = document.getElementById("stage-container");
+    const bannerLayer = document.getElementById("banner-layer");
+    const winnerOverlay = document.getElementById("winner-overlay");
+    const winnerCard = document.getElementById("winner-card");
+
+    let W = 405, H = 720;
+
+    const state = {
+      round: 1,
+      potMaxHp: 100,
+      maxCrowd: 15,
+      soundEnabled: true,
+      autoDemo: true,
+      autoDemoTimer: null,
+      roundOver: false,
+      hitStopUntil: 0,     // Micro hit-stop (40ms) on heavy hits/breaks
+      slowMoUntil: 0,
+      screenShake: 0,
+      peekUntil: 0,
+      hallOfFame: {},
+      winCountdownInterval: null
+    };
+
+    let pots = [];
+    let crowd = [];
+    let particles = [];
+    let shockwaves = [];
+    let impactFlashes = [];
+    let floatingTexts = [];
+    let puddles = [];
+
+    // 2.5D Background Environment Arrays
+    let stars = [];
+    let paperLanterns = [];
+    let dustMotes = [];
+    let grassTufts = [];
+    let bgCrowd = [];
+
+    // ---------------------------------------------------------
+    // 4. SETUP & ENVIRONMENT INITIALIZATION
+    // ---------------------------------------------------------
+    function resizeCanvas() {
+      const rect = stageEl.getBoundingClientRect();
+      W = rect.width || 405;
+      H = rect.height || 720;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Stars
+      stars = Array.from({ length: 58 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H * 0.45,
+        r: Math.random() * 1.4 + 0.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.015 + Math.random() * 0.025
+      }));
+
+      // Floating Burmese Paper Lanterns (မီးပုံးပျံ)
+      paperLanterns = Array.from({ length: 11 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H * 0.6,
+        vy: 0.16 + Math.random() * 0.24,
+        scale: 0.45 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2,
+        swayAmp: 0.25 + Math.random() * 0.35
+      }));
+
+      // Golden Volumetric Dust Motes
+      dustMotes = Array.from({ length: 28 }, () => ({
+        x: Math.random() * W,
+        y: H * 0.15 + Math.random() * H * 0.65,
+        r: 0.9 + Math.random() * 1.6,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: -0.1 - Math.random() * 0.22,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      // Grass Tufts on Earthen Ground
+      grassTufts = Array.from({ length: 24 }, () => ({
+        x: Math.random() * W,
+        y: H * 0.72 + Math.random() * H * 0.22,
+        h: 5 + Math.random() * 6
+      }));
+
+      // Cheering Background Crowd Silhouettes behind Bamboo Fence
+      bgCrowd = Array.from({ length: 18 }, (_, i) => ({
+        x: (i / 17) * W + (Math.random() - 0.5) * 12,
+        h: 16 + Math.random() * 10,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.004 + Math.random() * 0.004
+      }));
+    }
+
+    function createPots() {
+      const contents = ["gold", "water", "water", "soot", "flour"];
+      for (let i = contents.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [contents[i], contents[j]] = [contents[j], contents[i]];
+      }
+      const slotXs = [0.16, 0.33, 0.50, 0.67, 0.84];
+      pots = contents.map((content, idx) => ({
+        id: idx,
+        label: BURMESE_NUMS[idx],
+        num: idx + 1,
+        content,
+        hp: state.potMaxHp,
+        maxHp: state.potMaxHp,
+        broken: false,
+        x: slotXs[idx],
+        targetX: slotXs[idx],
+        angle: (Math.random() - 0.5) * 0.1,
+        angVel: 0,
+        hitFlash: 0
+      }));
+    }
+
+    function startNewRound() {
+      clearInterval(state.winCountdownInterval);
+      winnerOverlay.classList.add("hidden");
+      state.roundOver = false;
+      state.slowMoUntil = 0;
+      state.peekUntil = 0;
+      puddles = [];
+      createPots();
+
+      crowd.forEach(p => {
+        p.status = "normal";
+        p.statusUntil = 0;
+        p.spinTimer = 0;
+        p.giantUntil = 0;
+        p.goldAuraUntil = 0;
+        p.targetPotId = pickRandomIntactPotId();
+      });
+
+      document.getElementById("round-num").textContent = state.round;
+      updateHud();
+    }
+
+    function pickRandomIntactPotId() {
+      const intact = pots.filter(p => !p.broken);
+      if (intact.length === 0) return -1;
+      return intact[Math.floor(Math.random() * intact.length)].id;
+    }
+
+    function spawnOrGetPlayer(username, avatarUrl = "") {
+      const cleanName = (username || "Viewer").trim().slice(0, 14);
+      let p = crowd.find(c => c.name === cleanName);
+      if (p) {
+        p.lastActive = performance.now();
+        if (avatarUrl && !p.avatarImg) {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.src = avatarUrl;
+          p.avatarImg = img;
+        }
+        return p;
+      }
+
+      if (crowd.length >= state.maxCrowd) {
+        crowd.sort((a, b) => a.lastActive - b.lastActive);
+        crowd.shift();
+      }
+
+      const preset = MOCK_VIEWERS[Math.floor(Math.random() * MOCK_VIEWERS.length)];
+      let avatarImg = null;
+      if (avatarUrl) {
+        avatarImg = new Image();
+        avatarImg.crossOrigin = "anonymous";
+        avatarImg.src = avatarUrl;
+      }
+
+      const startFromLeft = Math.random() > 0.5;
+      p = {
+        name: cleanName,
+        color: preset.color,
+        paso: preset.paso,
+        stripe: preset.stripe,
+        shirt: preset.shirt,
+        female: preset.female,
+        avatarImg,
+        x: startFromLeft ? 0.08 + Math.random() * 0.12 : 0.80 + Math.random() * 0.12,
+        yOffset: (Math.random() - 0.5) * 40,
+        vx: 0,
+        targetPotId: pickRandomIntactPotId(),
+        stumbleOffset: (Math.random() - 0.5) * 0.06,
+        nextStumbleAt: performance.now() + 1000 + Math.random() * 1500,
+        walkPhase: Math.random() * Math.PI * 2,
+        hopPhase: 0,
+        isSwinging: false,
+        swingProgress: 0,
+        pendingDamage: 10,
+        pendingCrit: false,
+        pendingGiant: false,
+        hasHitThisSwing: false,
+        status: "normal",
+        statusUntil: 0,
+        spinTimer: 0,
+        goldAuraUntil: 0,
+        giantUntil: 0,
+        lastActive: performance.now(),
+        nextDustAt: 0
+      };
+      crowd.push(p);
+      updateHud();
+      return p;
+    }
+
+    function updateHud() {
+      document.getElementById("crowd-count").textContent = crowd.length;
+      const intactCount = pots.filter(p => !p.broken).length;
+      document.getElementById("pots-left").textContent = intactCount;
+
+      const top3 = Object.entries(state.hallOfFame).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      for (let i = 1; i <= 3; i++) {
+        const nEl = document.getElementById(`hof-${i}-name`);
+        const wEl = document.getElementById(`hof-${i}-wins`);
+        if (top3[i - 1]) {
+          nEl.textContent = top3[i - 1][0];
+          wEl.textContent = top3[i - 1][1];
+        } else {
+          nEl.textContent = "---";
+          wEl.textContent = "0";
+        }
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. CINEMATIC FX: BANNERS, SHOCKWAVES, SHARDS & PARTICLES
+    // ---------------------------------------------------------
+    function showBanner(html, borderClass = "border-amber-400/60") {
+      const el = document.createElement("div");
+      el.className = `alert-banner absolute left-1/2 top-0 glass-panel ${borderClass} px-3.5 py-2 rounded-2xl text-[11.5px] font-extrabold text-white text-center shadow-2xl whitespace-nowrap max-w-[94%] truncate`;
+      el.innerHTML = html;
+      bannerLayer.appendChild(el);
+      setTimeout(() => el.remove(), 2650);
+    }
+
+    function spawnFloatingText(x, y, text, color = "#fef08a", size = 18) {
+      floatingTexts.push({ x, y, vy: -1.8, text, color, size, alpha: 1, scale: 1.25 });
+    }
+
+    function spawnShockwave(x, y, color, maxR = 75) {
+      shockwaves.push({ x, y, r: 8, maxR, color, alpha: 0.95 });
+    }
+
+    function spawnImpactFlash(x, y, color = "#fef08a", r = 34) {
+      impactFlashes.push({ x, y, color, r, alpha: 1 });
+    }
+
+    function spawnFootDust(x, y) {
+      particles.push({
+        type: "dust",
+        x: x + (Math.random() - 0.5) * 10,
+        y: y,
+        vx: (Math.random() - 0.5) * 1.2,
+        vy: -0.4 - Math.random() * 0.6,
+        size: 3 + Math.random() * 3.5,
+        color: "rgba(214, 198, 165, 0.55)",
+        alpha: 0.65,
+        decay: 0.035
+      });
+    }
+
+    function spawnPotShards(px, py) {
+      for (let i = 0; i < 24; i++) {
+        particles.push({
+          type: "shard",
+          x: px + (Math.random() - 0.5) * 22,
+          y: py + (Math.random() - 0.5) * 18,
+          vx: (Math.random() - 0.5) * 9.5,
+          vy: -Math.random() * 6 - 1.5,
+          size: 5 + Math.random() * 7,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.35,
+          color: i % 3 === 0 ? "#ea7e52" : i % 2 === 0 ? "#c25932" : "#7c2d12",
+          alpha: 1,
+          decay: 0.011,
+          bounces: 0
+        });
+      }
+    }
+
+    function spawnWaterSplash(px, py) {
+      for (let i = 0; i < 65; i++) {
+        particles.push({
+          type: "water",
+          x: px + (Math.random() - 0.5) * 28,
+          y: py,
+          vx: (Math.random() - 0.5) * 9.5,
+          vy: Math.random() * 4.5 - 3,
+          size: 2.5 + Math.random() * 5,
+          color: i % 2 === 0 ? "#38bdf8" : "#e0f2fe",
+          alpha: 0.95,
+          decay: 0.013
+        });
+      }
+      puddles.push({ x: px, y: H * 0.84, rx: 58, ry: 12, alpha: 0.65 });
+    }
+
+    function spawnCloudBurst(px, py, isSoot) {
+      for (let i = 0; i < 52; i++) {
+        particles.push({
+          type: "cloud",
+          x: px + (Math.random() - 0.5) * 34,
+          y: py + (Math.random() - 0.5) * 22,
+          vx: (Math.random() - 0.5) * 7,
+          vy: (Math.random() - 0.5) * 5 + 1.4,
+          size: 11 + Math.random() * 20,
+          color: isSoot ? (i % 2 === 0 ? "#18181b" : "#3f3f46") : (i % 2 === 0 ? "#ffffff" : "#e2e8f0"),
+          alpha: 0.92,
+          decay: 0.012
+        });
+      }
+    }
+
+    function spawnGoldCelebration(px, py) {
+      // 3D-Spinning Gold Coins
+      for (let i = 0; i < 60; i++) {
+        particles.push({
+          type: "coin",
+          x: px, y: py,
+          vx: (Math.random() - 0.5) * 11,
+          vy: -Math.random() * 10 - 2.5,
+          size: 5.5 + Math.random() * 4,
+          spin: Math.random() * Math.PI * 2,
+          vSpin: 0.22 + Math.random() * 0.2,
+          color: "#facc15",
+          alpha: 1,
+          decay: 0.007
+        });
+      }
+      // Multi-burst Fireworks
+      const colors = ["#facc15", "#f43f5e", "#38bdf8", "#a855f7", "#4ade80", "#ffffff"];
+      for (let b = 0; b < 5; b++) {
+        setTimeout(() => {
+          const fx = W * (0.18 + Math.random() * 0.64);
+          const fy = H * (0.14 + Math.random() * 0.26);
+          spawnShockwave(fx, fy, colors[b % colors.length], 65);
+          for (let i = 0; i < 38; i++) {
+            const ang = (Math.PI * 2 * i) / 38;
+            const spd = 2 + Math.random() * 5.2;
+            particles.push({
+              type: "spark",
+              x: fx, y: fy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              size: 2.5 + Math.random() * 2.2,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              alpha: 1,
+              decay: 0.015
+            });
+          }
+        }, b * 260);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. COMBAT, POT SHATTER & TIKTOK EVENTS
+    // ---------------------------------------------------------
+    function triggerPlayerSwing(p, dmg = 10, crit = false, giant = false) {
+      if (state.roundOver || p.isSwinging || p.status === "spinning" || p.status === "wet") return;
+      p.isSwinging = true;
+      p.swingProgress = 0.01;
+      p.hasHitThisSwing = false;
+      p.pendingDamage = dmg;
+      p.pendingCrit = crit;
+      p.pendingGiant = giant;
+    }
+
+    function evaluateSwingHit(p) {
+      let hitPot = null;
+      let minDist = p.pendingGiant ? 0.16 : 0.115;
+      for (const pot of pots) {
+        if (!pot.broken) {
+          const d = Math.abs(pot.x - p.x);
+          if (d < minDist) {
+            minDist = d;
+            hitPot = pot;
+          }
+        }
+      }
+      if (!hitPot) return;
+
+      hitPot.hp = Math.max(0, hitPot.hp - p.pendingDamage);
+      hitPot.hitFlash = 1;
+      hitPot.angVel += (p.x < hitPot.x ? 1 : -1) * (p.pendingCrit ? 0.2 : 0.1);
+
+      const potPx = hitPot.x * W;
+      const potPy = H * 0.43;
+
+      playBambooWhack(p.pendingCrit || p.pendingGiant);
+      spawnImpactFlash(potPx, potPy, p.pendingGiant ? "#c084fc" : p.pendingCrit ? "#facc15" : "#ffffff", p.pendingGiant ? 48 : 26);
+
+      if (p.pendingGiant) {
+        state.hitStopUntil = performance.now() + 40;
+        state.screenShake = 15;
+        spawnShockwave(potPx, potPy, "#c084fc", 110);
+        spawnFloatingText(potPx, potPy - 26, `MEGA -${p.pendingDamage}!`, "#e879f9", 24);
+      } else if (p.pendingCrit) {
+        state.screenShake = 9;
+        spawnShockwave(potPx, potPy, "#facc15", 75);
+        spawnFloatingText(potPx, potPy - 20, `CRIT -${p.pendingDamage}`, "#facc15", 21);
+      } else {
+        spawnFloatingText(potPx + (Math.random() - 0.5) * 22, potPy - 14, `-${p.pendingDamage}`, "#f8fafc", 15);
+      }
+
+      if (hitPot.hp <= 0) {
+        breakPot(hitPot, p);
+      }
+    }
+
+    function breakPot(pot, hitter) {
+      pot.broken = true;
+      state.hitStopUntil = performance.now() + 40; // Crisp 40ms micro hit-stop
+      state.screenShake = 18;
+      playPotShatter();
+      const potPx = pot.x * W;
+      const potPy = H * 0.43;
+      spawnPotShards(potPx, potPy);
+      spawnShockwave(potPx, potPy, pot.content === "gold" ? "#facc15" : "#fb923c", 95);
+      updateHud();
+
+      pots.forEach(o => { if (!o.broken) o.angVel += (Math.random() - 0.5) * 0.16; });
+
+      const splashRadius = 0.23;
+      const nearby = crowd.filter(c => Math.abs(c.x - pot.x) <= splashRadius);
+
+      if (pot.content === "gold") {
+        state.roundOver = true;
+        state.slowMoUntil = performance.now() + 900;
+        playFestivalFanfare();
+        spawnGoldCelebration(potPx, potPy);
+        showBanner(`🏆 <span class="text-amber-300">${hitter.name}</span> ရွှေဆုအိုးကြီး ရိုက်ခွဲနိုင်ပြီ!`, "border-amber-400");
+        triggerWinnerModal(hitter);
+      } else if (pot.content === "water") {
+        playWaterSplash();
+        spawnWaterSplash(potPx, potPy);
+        spawnFloatingText(potPx, H * 0.62, "ရေစိုကုန်ပြီ! 💦", "#38bdf8", 21);
+        nearby.forEach(c => {
+          c.status = "wet";
+          c.statusUntil = performance.now() + 2600;
+          c.vx = (c.x >= pot.x ? 1 : -1) * 0.013;
+        });
+      } else if (pot.content === "soot") {
+        playShuffleWhoosh();
+        spawnCloudBurst(potPx, potPy, true);
+        spawnFloatingText(potPx, H * 0.62, "အိုးမည်းသုတ်ခံရပြီ! 🖤", "#e2e8f0", 20);
+        nearby.forEach(c => {
+          c.status = "soot";
+          c.statusUntil = performance.now() + 3200;
+          c.vx = (c.x >= pot.x ? 1 : -1) * 0.011;
+        });
+      } else if (pot.content === "flour") {
+        playShuffleWhoosh();
+        spawnCloudBurst(potPx, potPy, false);
+        spawnFloatingText(potPx, H * 0.62, "ဂျုံမှုန့်တွေ ဖွေးကုန်ပြီ! 🤍", "#ffffff", 20);
+        nearby.forEach(c => {
+          c.status = "flour";
+          c.statusUntil = performance.now() + 3200;
+          c.vx = (c.x >= pot.x ? 1 : -1) * 0.011;
+        });
+      }
+
+      crowd.forEach(c => {
+        if (c.targetPotId === pot.id) c.targetPotId = pickRandomIntactPotId();
+      });
+    }
+
+    function triggerWinnerModal(winner) {
+      state.hallOfFame[winner.name] = (state.hallOfFame[winner.name] || 0) + 1;
+      updateHud();
+
+      document.getElementById("win-name").textContent = winner.name;
+      document.getElementById("win-fortune").textContent =
+        BURMESE_FORTUNES_2027[Math.floor(Math.random() * BURMESE_FORTUNES_2027.length)];
+      const avEl = document.getElementById("win-avatar");
+      if (winner.avatarImg && winner.avatarImg.complete) {
+        avEl.innerHTML = `<img src="${winner.avatarImg.src}" class="w-full h-full object-cover" />`;
+      } else {
+        avEl.textContent = winner.name.slice(0, 2);
+      }
+
+      setTimeout(() => {
+        winnerOverlay.classList.remove("hidden");
+        winnerCard.classList.remove("winner-pop");
+        void winnerCard.offsetWidth;
+        winnerCard.classList.add("winner-pop");
+
+        let rem = 6000;
+        document.getElementById("win-sec").textContent = "6";
+        document.getElementById("win-bar").style.width = "100%";
+        clearInterval(state.winCountdownInterval);
+        state.winCountdownInterval = setInterval(() => {
+          rem -= 100;
+          document.getElementById("win-sec").textContent = Math.max(0, Math.ceil(rem / 1000));
+          document.getElementById("win-bar").style.width = `${Math.max(0, (rem / 6000) * 100)}%`;
+          if (rem <= 0) {
+            clearInterval(state.winCountdownInterval);
+            state.round += 1;
+            startNewRound();
+          }
+        }, 100);
+      }, 950);
+    }
+
+    // ---------------------------------------------------------
+    // 7. GLOBAL TIKFINITY / WEBHOOK EVENT HOOK
+    // ---------------------------------------------------------
+    window.triggerTikTokEvent = function (type, username = "Viewer", avatarUrl = "", extra = "") {
+      if (state.roundOver) return;
+      const p = spawnOrGetPlayer(username, avatarUrl);
+
+      if (type === "like") {
+        if (p.targetPotId === -1 || pots[p.targetPotId]?.broken) p.targetPotId = pickRandomIntactPotId();
+        triggerPlayerSwing(p, 10, false, false);
+      } else if (type === "comment") {
+        const num = parseInt(String(extra).trim(), 10);
+        if (num >= 1 && num <= 5 && pots[num - 1] && !pots[num - 1].broken) {
+          p.targetPotId = num - 1;
+          p.stumbleOffset = 0;
+          spawnFloatingText(p.x * W, H * 0.65, `အိုး ${BURMESE_NUMS[num - 1]}!`, "#38bdf8", 14);
+        }
+        triggerPlayerSwing(p, 12, false, false);
+      } else if (type === "rose") {
+        p.goldAuraUntil = performance.now() + 2600;
+        state.peekUntil = performance.now() + 1800;
+        crowd.forEach(other => {
+          if (other !== p && Math.abs(other.x - p.x) < 0.18) {
+            other.vx += (other.x >= p.x ? 1 : -1) * 0.018;
+          }
+        });
+        const targetPot = pots.find(pt => !pt.broken && pt.id === p.targetPotId) || pots.find(pt => !pt.broken);
+        if (targetPot) p.x += (targetPot.x - p.x) * 0.5;
+        triggerPlayerSwing(p, 35, true, false);
+        showBanner(`🌹 <span class="text-pink-300">${p.name}</span> ရွှေတုတ် အားပြင်းရိုက်! (CRIT -35)`, "border-pink-400");
+      } else if (type === "icecream") {
+        playDizzyWhistle();
+        const rivals = crowd.filter(c => c !== p);
+        const targets = rivals.length > 0 ? rivals : crowd;
+        targets.forEach(r => {
+          if (Math.random() < 0.78) {
+            r.status = "spinning";
+            r.spinTimer = 1.05;
+            r.statusUntil = performance.now() + 3200;
+            r.vx = (Math.random() > 0.5 ? 1 : -1) * 0.015;
+          }
+        });
+        showBanner(`🍦 <span class="text-cyan-300">${p.name}</span> မူးအောင်လှည့် Troll လုပ်လိုက်ပြီ! 🌀`, "border-cyan-400");
+      } else if (type === "donut") {
+        const intact = pots.filter(pt => !pt.broken);
+        if (intact.length >= 2) {
+          const xs = intact.map(pt => pt.targetX);
+          xs.push(xs.shift());
+          intact.forEach((pt, idx) => {
+            pt.targetX = xs[idx];
+            pt.hp = Math.min(pt.maxHp, pt.hp + 20);
+            pt.angVel = (idx % 2 === 0 ? 1 : -1) * 0.18;
+            spawnFloatingText(pt.x * W, H * 0.36, "+20 HP", "#4ade80", 13);
+          });
+          playShuffleWhoosh();
+          showBanner(`🍩 <span class="text-amber-300">${p.name}</span> အိုးနေရာပြောင်း +20 HP Troll! 🔀`, "border-amber-400");
+        }
+      } else if (type === "biggift") {
+        p.giantUntil = performance.now() + 3600;
+        const targetPot = pots.find(pt => !pt.broken && pt.id === p.targetPotId) || pots.find(pt => !pt.broken);
+        if (targetPot) p.x += (targetPot.x - p.x) * 0.65;
+        crowd.forEach(other => {
+          if (other !== p && Math.abs(other.x - p.x) < 0.25) {
+            other.vx += (other.x >= p.x ? 1 : -1) * 0.026;
+          }
+        });
+        triggerPlayerSwing(p, 60, true, true);
+        showBanner(`🌌 <span class="text-purple-300">${p.name}</span> မဟာဝါးတုတ် (MEGA -60)!`, "border-purple-400");
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 8. ULTRA HD 2.5D FESTIVAL CANVAS RENDERING
+    // ---------------------------------------------------------
+    function drawScene(now) {
+      ctx.save();
+      if (state.screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+      }
+
+      // 1. Deep Twilight-to-Midnight Indigo Sky
+      const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+      sky.addColorStop(0, "#050816");
+      sky.addColorStop(0.38, "#101336");
+      sky.addColorStop(0.72, "#2c1642");
+      sky.addColorStop(1, "#6b281c");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Twinkling Stars & Glowing Golden Crescent Moon
+      for (const s of stars) {
+        s.phase += s.speed;
+        const a = 0.25 + Math.abs(Math.sin(s.phase)) * 0.75;
+        ctx.fillStyle = `rgba(255, 248, 220, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawCrescentMoon();
+
+      // 3. Softly Drifting Glowing Paper Lanterns (မီးပုံးပျံ)
+      drawPaperLanterns(now);
+
+      // 4. Distant Myanmar Golden Pagodas (စေတီပုထိုး) & Palm Trees Horizon
+      drawMyanmarHorizon();
+
+      // 5. Volumetric Stage Spotlight Cones + Floating Golden Dust Motes
+      drawVolumetricSpotlights(now);
+
+      // 6. Mid-ground Cheering Crowd & Woven Bamboo Fence (ဝါးထရံ)
+      const floorY = H * 0.71;
+      drawMidgroundCrowdAndFence(floorY, now);
+
+      // 7. Rich Earthen Festival Ground + Grass Tufts + Rim Lighting
+      drawEarthenGround(floorY);
+
+      // 8. Festive Bunting Flags (ရောင်စုံအလံ) & Additive Bloom Fairy Lights (မီးလုံးတန်း)
+      drawBuntingAndFairyLights(now);
+
+      // 9. High-Detail Textured Bamboo Rig & Taut Rope
+      const ropeY = H * 0.29;
+      drawBambooRig(ropeY);
+
+      // 10. 5 Realistic 3D-Shaded Terracotta Pots + Drop Shadows on Ground
+      drawPots(ropeY, floorY, now);
+
+      // 11. Ground Water Puddles
+      for (const pd of puddles) {
+        ctx.fillStyle = `rgba(56, 189, 248, ${pd.alpha * 0.42})`;
+        ctx.beginPath();
+        ctx.ellipse(pd.x, pd.y, pd.rx, pd.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 12. Expressive Chibi Myanmar Players (Depth Sorted)
+      const sortedCrowd = [...crowd].sort((a, b) => a.yOffset - b.yOffset);
+      for (const p of sortedCrowd) {
+        drawCharacter(p, now);
+      }
+
+      // 13. Shockwaves, Impact Flashes, Particles & Floating Texts
+      drawShockwavesAndFlashes();
+      drawParticles();
+      drawFloatingTexts();
+
+      ctx.restore();
+    }
+
+    function drawCrescentMoon() {
+      const mx = W * 0.83, my = H * 0.165;
+      ctx.save();
+      const halo = ctx.createRadialGradient(mx, my, 8, mx, my, 46);
+      halo.addColorStop(0, "rgba(254, 240, 138, 0.45)");
+      halo.addColorStop(1, "rgba(254, 240, 138, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(mx, my, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0e1131";
+      ctx.beginPath();
+      ctx.arc(mx - 6, my - 3, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPaperLanterns(now) {
+      for (const l of paperLanterns) {
+        l.y -= l.vy;
+        l.x += Math.sin(now * 0.001 + l.phase) * l.swayAmp;
+        if (l.y < -30) {
+          l.y = H * 0.65;
+          l.x = Math.random() * W;
+        }
+
+        const r = 11 * l.scale;
+        ctx.save();
+        ctx.translate(l.x, l.y);
+        // Warm radial halo
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 3.2);
+        glow.addColorStop(0, "rgba(251, 146, 60, 0.55)");
+        glow.addColorStop(0.5, "rgba(245, 158, 11, 0.18)");
+        glow.addColorStop(1, "rgba(245, 158, 11, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lantern body
+        const lGrad = ctx.createLinearGradient(0, -r, 0, r);
+        lGrad.addColorStop(0, "#fb923c");
+        lGrad.addColorStop(0.6, "#facc15");
+        lGrad.addColorStop(1, "#fef9c3");
+        ctx.fillStyle = lGrad;
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.65, -r, r * 1.3, r * 1.75, r * 0.45);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawMyanmarHorizon() {
+      const hy = H * 0.65;
+      // Warm misty horizon glow
+      const mist = ctx.createLinearGradient(0, hy - 55, 0, hy + 25);
+      mist.addColorStop(0, "rgba(251, 146, 60, 0)");
+      mist.addColorStop(0.6, "rgba(234, 88, 12, 0.22)");
+      mist.addColorStop(1, "rgba(15, 23, 42, 0.85)");
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, hy - 55, W, 80);
+
+      // Distant Golden Pagoda Silhouettes (စေတီပုထိုး)
+      const pagodas = [
+        { x: W * 0.22, s: 0.95 },
+        { x: W * 0.52, s: 1.25 },
+        { x: W * 0.78, s: 0.82 }
+      ];
+      pagodas.forEach(pg => {
+        ctx.save();
+        ctx.translate(pg.x, hy);
+        ctx.scale(pg.s, pg.s);
+        // Subtle golden rim glow behind pagoda
+        const g = ctx.createRadialGradient(0, -28, 4, 0, -28, 38);
+        g.addColorStop(0, "rgba(250, 204, 21, 0.28)");
+        g.addColorStop(1, "rgba(250, 204, 21, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, -28, 38, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#1a132b";
+        ctx.beginPath();
+        ctx.moveTo(-24, 0);
+        ctx.lineTo(-18, -12);
+        ctx.lineTo(-12, -14);
+        ctx.lineTo(-9, -28);
+        ctx.lineTo(-4, -44);
+        ctx.lineTo(0, -60); // Spire (Hti)
+        ctx.lineTo(4, -44);
+        ctx.lineTo(9, -28);
+        ctx.lineTo(12, -14);
+        ctx.lineTo(18, -12);
+        ctx.lineTo(24, 0);
+        ctx.closePath();
+        ctx.fill();
+        // Golden Hti tip glint
+        ctx.fillStyle = "rgba(250, 204, 21, 0.65)";
+        ctx.beginPath();
+        ctx.arc(0, -60, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Distant Palm Tree Silhouettes
+      [W * 0.09, W * 0.36, W * 0.90].forEach((px, idx) => {
+        ctx.save();
+        ctx.translate(px, hy);
+        ctx.strokeStyle = "#120d21";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(idx % 2 === 0 ? 6 : -6, -22, idx % 2 === 0 ? 10 : -10, -42);
+        ctx.stroke();
+        const tx = idx % 2 === 0 ? 10 : -10, ty = -42;
+        for (let a = 0; a < 5; a++) {
+          const ang = -Math.PI + (a / 4) * Math.PI * 1.1;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.quadraticCurveTo(tx + Math.cos(ang) * 12, ty + Math.sin(ang) * 8 - 4, tx + Math.cos(ang) * 18, ty + Math.sin(ang) * 14 + 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+
+    function drawVolumetricSpotlights(now) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const sway = Math.sin(now * 0.0009) * 28;
+      // Left spotlight cone
+      const g1 = ctx.createLinearGradient(0, 0, W * 0.45 + sway, H * 0.78);
+      g1.addColorStop(0, "rgba(254, 240, 138, 0.14)");
+      g1.addColorStop(1, "rgba(254, 240, 138, 0)");
+      ctx.fillStyle = g1;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.04, H * 0.08);
+      ctx.lineTo(W * 0.25 + sway, H * 0.8);
+      ctx.lineTo(W * 0.65 + sway, H * 0.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right spotlight cone
+      const g2 = ctx.createLinearGradient(W, 0, W * 0.55 - sway, H * 0.78);
+      g2.addColorStop(0, "rgba(251, 146, 60, 0.12)");
+      g2.addColorStop(1, "rgba(251, 146, 60, 0)");
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.96, H * 0.08);
+      ctx.lineTo(W * 0.35 - sway, H * 0.8);
+      ctx.lineTo(W * 0.75 - sway, H * 0.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Floating golden dust motes
+      for (const m of dustMotes) {
+        m.x += m.vx;
+        m.y += m.vy;
+        if (m.y < H * 0.12) { m.y = H * 0.8; m.x = Math.random() * W; }
+        const a = 0.2 + 0.5 * Math.abs(Math.sin(now * 0.002 + m.phase));
+        ctx.fillStyle = `rgba(254, 240, 138, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawMidgroundCrowdAndFence(floorY, now) {
+      // Softly bobbing cheering crowd silhouettes
+      ctx.fillStyle = "rgba(10, 10, 22, 0.78)";
+      for (const c of bgCrowd) {
+        const bob = Math.abs(Math.sin(now * c.speed + c.phase)) * 4;
+        ctx.beginPath();
+        ctx.arc(c.x, floorY - 12 - bob, 9, Math.PI, 0);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(c.x, floorY - 24 - bob, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Woven Bamboo Festival Fence (ဝါးထရံ)
+      const fenceTop = floorY - 18;
+      ctx.fillStyle = "#3f2e1d";
+      ctx.fillRect(0, fenceTop, W, 20);
+      ctx.strokeStyle = "rgba(161, 128, 84, 0.45)";
+      ctx.lineWidth = 1.2;
+      for (let x = -20; x < W + 20; x += 14) {
+        ctx.beginPath();
+        ctx.moveTo(x, fenceTop);
+        ctx.lineTo(x + 14, floorY + 2);
+        ctx.moveTo(x + 14, fenceTop);
+        ctx.lineTo(x, floorY + 2);
+        ctx.stroke();
+      }
+      // Top bamboo rail
+      ctx.fillStyle = "#65492c";
+      ctx.fillRect(0, fenceTop - 2, W, 3.5);
+    }
+
+    function drawEarthenGround(floorY) {
+      const groundGrad = ctx.createLinearGradient(0, floorY, 0, H);
+      groundGrad.addColorStop(0, "#1d4224");
+      groundGrad.addColorStop(0.28, "#16351c");
+      groundGrad.addColorStop(0.7, "#112415");
+      groundGrad.addColorStop(1, "#07110a");
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, floorY, W, H - floorY);
+
+      // Warm stage rim lighting on the ground center
+      const stageGlow = ctx.createRadialGradient(W * 0.5, floorY + 35, 10, W * 0.5, floorY + 35, W * 0.55);
+      stageGlow.addColorStop(0, "rgba(250, 204, 21, 0.14)");
+      stageGlow.addColorStop(1, "rgba(250, 204, 21, 0)");
+      ctx.fillStyle = stageGlow;
+      ctx.fillRect(0, floorY, W, H - floorY);
+
+      // Grass tufts
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.25)";
+      ctx.lineWidth = 1.3;
+      for (const g of grassTufts) {
+        ctx.beginPath();
+        ctx.moveTo(g.x, g.y);
+        ctx.lineTo(g.x - 3, g.y - g.h);
+        ctx.moveTo(g.x, g.y);
+        ctx.lineTo(g.x + 3, g.y - g.h * 0.85);
+        ctx.stroke();
+      }
+    }
+
+    function drawBuntingAndFairyLights(now) {
+      const yBase = H * 0.135;
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, yBase);
+      ctx.quadraticCurveTo(W * 0.5, yBase + 30, W, yBase);
+      ctx.stroke();
+
+      const flagColors = ["#ef4444", "#facc15", "#22c55e", "#38bdf8", "#ec4899", "#f97316"];
+      for (let i = 1; i < 13; i++) {
+        const t = i / 13;
+        const fx = t * W;
+        const fy = yBase + Math.sin(t * Math.PI) * 15;
+        const sway = Math.sin(now * 0.0035 + i * 0.8) * 3.5;
+
+        // Triangular Myanmar Bunting Flag
+        ctx.fillStyle = flagColors[i % flagColors.length];
+        ctx.beginPath();
+        ctx.moveTo(fx - 8.5, fy);
+        ctx.lineTo(fx + 8.5, fy);
+        ctx.lineTo(fx + sway, fy + 19);
+        ctx.closePath();
+        ctx.fill();
+
+        // Additive Bloom Fairy String Light Bulb
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const pulse = 0.65 + 0.35 * Math.sin(now * 0.005 + i * 1.2);
+        const rad = ctx.createRadialGradient(fx, fy, 1, fx, fy, 13 * pulse);
+        rad.addColorStop(0, "rgba(255, 251, 210, 0.95)");
+        rad.addColorStop(0.4, "rgba(250, 204, 21, 0.4)");
+        rad.addColorStop(1, "rgba(250, 204, 21, 0)");
+        ctx.fillStyle = rad;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 13 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawBambooRig(ropeY) {
+      // Textured Bamboo Poles with Nodes (ဝါးအဆစ်) & Rope Bindings
+      [W * 0.04, W * 0.96].forEach(px => {
+        const grad = ctx.createLinearGradient(px - 8, 0, px + 8, 0);
+        grad.addColorStop(0, "#2f4f0e");
+        grad.addColorStop(0.35, "#84cc16");
+        grad.addColorStop(0.65, "#bef264");
+        grad.addColorStop(1, "#365314");
+        ctx.fillStyle = grad;
+        ctx.fillRect(px - 7, H * 0.20, 14, H * 0.56);
+
+        // Bamboo nodes
+        for (let jy = H * 0.25; jy < H * 0.74; jy += 42) {
+          ctx.fillStyle = "#1a2e05";
+          ctx.fillRect(px - 8, jy, 16, 2.5);
+          ctx.fillStyle = "#d9f99d";
+          ctx.fillRect(px - 7, jy + 2.5, 14, 1.2);
+        }
+
+        // Wound rope binding at ropeY
+        ctx.strokeStyle = "#d6b27c";
+        ctx.lineWidth = 2.5;
+        for (let r = -4; r <= 4; r += 3) {
+          ctx.beginPath();
+          ctx.moveTo(px - 9, ropeY + r);
+          ctx.lineTo(px + 9, ropeY + r + 2);
+          ctx.stroke();
+        }
+      });
+
+      // Braided Taut Main Rope
+      ctx.strokeStyle = "#c29b61";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.04, ropeY);
+      ctx.quadraticCurveTo(W * 0.5, ropeY + 12, W * 0.96, ropeY);
+      ctx.stroke();
+      ctx.strokeStyle = "#f3dfba";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(W * 0.04, ropeY - 1);
+      ctx.quadraticCurveTo(W * 0.5, ropeY + 11, W * 0.96, ropeY - 1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function drawPots(ropeY, floorY, now) {
+      const stringLen = H * 0.115;
+      const isPeeking = now < state.peekUntil;
+
+      for (const p of pots) {
+        const px = p.x * W;
+        const anchorY = ropeY + Math.sin(p.x * Math.PI) * 6;
+
+        // Soft elliptical drop shadow on earthen ground beneath intact pot
+        if (!p.broken) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(px + Math.sin(p.angle) * 18, floorY + 18, 18, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(px, anchorY);
+        ctx.rotate(p.angle);
+
+        // Braided hanging string
+        ctx.strokeStyle = "#e5cfa3";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, p.broken ? stringLen * 0.38 : stringLen);
+        ctx.stroke();
+
+        if (!p.broken) {
+          const potY = stringLen + 20;
+
+          // Shimmering Golden Aura on Secret Golden Pot during Rose Peek
+          if (isPeeking && p.content === "gold") {
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            const gR = 40 + Math.sin(now * 0.02) * 5;
+            const gRad = ctx.createRadialGradient(0, potY, 4, 0, potY, gR);
+            gRad.addColorStop(0, "rgba(254, 240, 138, 0.95)");
+            gRad.addColorStop(0.5, "rgba(250, 204, 21, 0.4)");
+            gRad.addColorStop(1, "rgba(250, 204, 21, 0)");
+            ctx.fillStyle = gRad;
+            ctx.beginPath();
+            ctx.arc(0, potY, gR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Multi-stop 3D-Illusion Terracotta Pot Body
+          const potGrad = ctx.createRadialGradient(-8, potY - 8, 2, 0, potY, 26);
+          potGrad.addColorStop(0, p.hitFlash > 0.2 ? "#fef08a" : "#f59e6c");
+          potGrad.addColorStop(0.35, "#d4663b");
+          potGrad.addColorStop(0.75, "#9a3412");
+          potGrad.addColorStop(1, "#431407");
+          ctx.fillStyle = potGrad;
+          ctx.beginPath();
+          ctx.ellipse(0, potY, 22, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glossy Terracotta Specular Highlight
+          ctx.fillStyle = "rgba(255, 247, 237, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(-9, potY - 8, 5, 8, -0.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Decorative Traditional Myanmar Clay Rim & Neck Band
+          ctx.fillStyle = "#7c2d12";
+          ctx.beginPath();
+          ctx.roundRect(-12, potY - 24, 24, 7.5, 3);
+          ctx.fill();
+          ctx.strokeStyle = "#fdba74";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-20, potY - 5);
+          ctx.quadraticCurveTo(0, potY + 1, 20, potY - 5);
+          ctx.stroke();
+
+          // Dynamic Progressive Cracks (Dark + Subtle Inner Glow)
+          const dmgRatio = 1 - p.hp / p.maxHp;
+          if (dmgRatio > 0.18) {
+            ctx.strokeStyle = "#1c0a00";
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(-10, potY - 9);
+            ctx.lineTo(-3, potY - 1);
+            ctx.lineTo(-8, potY + 8);
+            if (dmgRatio > 0.5) {
+              ctx.moveTo(10, potY - 10);
+              ctx.lineTo(4, potY + 2);
+              ctx.lineTo(12, potY + 9);
+            }
+            ctx.stroke();
+
+            ctx.strokeStyle = "rgba(254, 240, 138, 0.75)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          // Burmese Number (၁-၅)
+          ctx.fillStyle = "#fffbeb";
+          ctx.font = "800 13px 'Noto Sans Myanmar', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(p.label, 0, potY + 3);
+
+          // Crisp Glassmorphic HP Bar above Pot
+          const barW = 38, barH = 5.5;
+          const hpPct = Math.max(0, p.hp / p.maxHp);
+          ctx.fillStyle = "rgba(9, 13, 26, 0.82)";
+          ctx.beginPath();
+          ctx.roundRect(-barW / 2 - 1, potY - 35, barW + 2, barH + 2, 3);
+          ctx.fill();
+          ctx.fillStyle = hpPct > 0.5 ? "#4ade80" : hpPct > 0.25 ? "#facc15" : "#ef4444";
+          ctx.beginPath();
+          ctx.roundRect(-barW / 2, potY - 34, barW * hpPct, barH, 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawCharacter(p, now) {
+      const px = p.x * W;
+      const py = H * 0.77 + p.yOffset;
+      const isGiant = now < p.giantUntil;
+      const isGoldAura = now < p.goldAuraUntil;
+      const baseScale = isGiant ? 1.38 : 0.86;
+      const shiver = p.status === "wet" ? (Math.random() - 0.5) * 4 : 0;
+
+      // Squash-and-stretch running/jumping animation
+      const speed = Math.abs(p.vx);
+      const hopY = speed > 0.001 ? Math.abs(Math.sin(p.walkPhase)) * -5 : 0;
+      const stretchY = p.isSwinging ? 1.08 : 1 + Math.sin(p.walkPhase * 2) * (speed > 0.001 ? 0.05 : 0);
+      const squashX = 1 / stretchY;
+      const dizzyLean = p.status === "dizzy" ? Math.sin(now * 0.01) * 0.16 : 0;
+
+      ctx.save();
+      ctx.translate(px + shiver, py);
+
+      // Soft Realistic Drop Shadow on Ground
+      ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+      ctx.beginPath();
+      ctx.ellipse(0, 40 * baseScale, 21 * baseScale, 6 * baseScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(0, hopY);
+      ctx.rotate(dizzyLean);
+      ctx.scale(baseScale * squashX, baseScale * stretchY);
+
+      // Golden / Giant Aura
+      if (isGoldAura || isGiant) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const auraR = isGiant ? 50 : 38;
+        const rad = ctx.createRadialGradient(0, -10, 6, 0, -10, auraR);
+        rad.addColorStop(0, isGiant ? "rgba(192, 132, 252, 0.65)" : "rgba(250, 204, 21, 0.55)");
+        rad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rad;
+        ctx.beginPath();
+        ctx.arc(0, -10, auraR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Spin flip effect (Ice Cream Troll)
+      let flipX = 1;
+      if (p.status === "spinning") {
+        flipX = Math.cos(p.spinTimer * Math.PI * 6);
+        if (Math.abs(flipX) < 0.08) flipX = 0.08;
+      }
+      ctx.scale(flipX, 1);
+
+      // Traditional Myanmar Longyi / Htamein (ပုဆိုး / ထမီ) with stripes
+      ctx.fillStyle = p.paso;
+      ctx.beginPath();
+      ctx.roundRect(-14, 4, 28, 34, 5);
+      ctx.fill();
+      ctx.strokeStyle = p.stripe;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-13, 15); ctx.lineTo(13, 15);
+      ctx.moveTo(-13, 25); ctx.lineTo(13, 25);
+      if (!p.female) { ctx.moveTo(0, 4); ctx.lineTo(0, 38); }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Traditional Shirt
+      let shirtCol = p.shirt;
+      if (p.status === "wet") shirtCol = "#7dd3fc";
+      else if (p.status === "soot") shirtCol = "#3f3f46";
+      else if (p.status === "flour") shirtCol = "#ffffff";
+      ctx.fillStyle = shirtCol;
+      ctx.beginPath();
+      ctx.roundRect(-15, -20, 30, 26, 8);
+      ctx.fill();
+
+      // Bamboo Stick + Anime-Style Curved Slash Trail
+      ctx.save();
+      ctx.translate(12, -10);
+      let stickAngle = -0.35;
+      if (p.isSwinging) {
+        if (p.swingProgress < 0.3) {
+          stickAngle = -0.35 + (p.swingProgress / 0.3) * 0.85;
+        } else {
+          const t = (p.swingProgress - 0.3) / 0.7;
+          stickAngle = 0.5 - Math.sin(t * Math.PI) * 2.45;
+
+          // Bright Curved Anime-style Slash Trail
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.strokeStyle = p.pendingGiant ? "#e879f9" : p.pendingCrit ? "#facc15" : "rgba(255,255,255,0.65)";
+          ctx.lineWidth = p.pendingGiant ? 10 : p.pendingCrit ? 7 : 4;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.arc(0, 0, 74, stickAngle - Math.PI / 2, stickAngle - Math.PI / 2 + 0.95);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.rotate(stickAngle);
+      ctx.fillStyle = isGoldAura || isGiant ? "#facc15" : "#a3e635";
+      ctx.strokeStyle = "#3f6212";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-2.5, -82, 5, 84, 2.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Head
+      let skin = "#f1c29b";
+      if (p.status === "wet") skin = "#bae6fd";
+      else if (p.status === "soot") skin = "#27272a";
+      else if (p.status === "flour") skin = "#f8fafc";
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(0, -35, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hair
+      ctx.fillStyle = p.status === "flour" ? "#e2e8f0" : "#18181b";
+      ctx.beginPath();
+      ctx.arc(0, -38, 15, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Reaction States: Blindfold vs Hilarious Eyes
+      if (p.status === "wet" || p.status === "soot" || p.status === "flour") {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(-5, -35, 4.2, 0, Math.PI * 2);
+        ctx.arc(5, -35, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.arc(-5, -35, 1.6, 0, Math.PI * 2);
+        ctx.arc(5, -35, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dripping blue droplets for Wet
+        if (p.status === "wet" && Math.random() < 0.25) {
+          particles.push({
+            type: "water", x: px + (Math.random() - 0.5) * 18, y: py - 24,
+            vx: 0, vy: 1.5, size: 2.2, color: "#38bdf8", alpha: 0.85, decay: 0.04
+          });
+        }
+        // Tiny black smoke puffs for Soot
+        if (p.status === "soot" && Math.random() < 0.18) {
+          particles.push({
+            type: "cloud", x: px + (Math.random() - 0.5) * 12, y: py - 42,
+            vx: (Math.random() - 0.5) * 0.5, vy: -1.1, size: 4, color: "#27272a", alpha: 0.7, decay: 0.03
+          });
+        }
+      } else {
+        // Red/Gold Blindfold with Fluttering Ribbon Tails
+        const bfCol = isGoldAura ? "#facc15" : "#dc2626";
+        ctx.fillStyle = bfCol;
+        ctx.beginPath();
+        ctx.roundRect(-15, -39, 30, 8, 2.5);
+        ctx.fill();
+        const flutter = Math.sin(now * 0.015 + p.x * 10) * 3.5;
+        ctx.strokeStyle = bfCol;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(14, -35);
+        ctx.lineTo(22, -38 + flutter);
+        ctx.moveTo(14, -34);
+        ctx.lineTo(21, -29 + flutter);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // 3 Orbiting Golden 3D-style Stars when Dizzy / Spinning
+      if (p.status === "spinning" || p.status === "dizzy") {
+        for (let i = 0; i < 3; i++) {
+          const ang = now * 0.009 + (i * Math.PI * 2) / 3;
+          ctx.fillStyle = "#facc15";
+          ctx.font = "12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("⭐", px + Math.cos(ang) * 22, py - 52 * baseScale + Math.sin(ang) * 6);
+        }
+      }
+
+      // Crisp Circular Avatar Badge + Username Pill
+      const badgeY = py - 68 * baseScale;
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 11, 19, 0.85)";
+      ctx.strokeStyle = isGoldAura ? "#facc15" : p.color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(px - 35, badgeY - 9.5, 70, 19, 9.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(px - 25, badgeY, 6.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#090b10";
+      ctx.font = "800 7.5px 'Noto Sans Myanmar', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.name.slice(0, 1), px - 25, badgeY + 0.5);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 9px 'Noto Sans Myanmar', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(p.name.slice(0, 7), px - 15, badgeY + 0.5);
+      ctx.restore();
+    }
+
+    function drawShockwavesAndFlashes() {
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const s = shockwaves[i];
+        s.r += (s.maxR - s.r) * 0.2;
+        s.alpha -= 0.045;
+        if (s.alpha <= 0) { shockwaves.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = impactFlashes.length - 1; i >= 0; i--) {
+        const f = impactFlashes[i];
+        f.alpha -= 0.12;
+        if (f.alpha <= 0) { impactFlashes.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = f.alpha;
+        const g = ctx.createRadialGradient(f.x, f.y, 2, f.x, f.y, f.r);
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(0.5, f.color);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawParticles() {
+      const groundBounceY = H * 0.88;
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.type === "shard") {
+          p.vy += 0.28;
+          if (p.y > groundBounceY && p.bounces < 2) {
+            p.y = groundBounceY;
+            p.vy *= -0.45;
+            p.vx *= 0.7;
+            p.bounces++;
+          }
+        } else if (p.type === "water" || p.type === "coin") {
+          p.vy += 0.25;
+        } else if (p.type === "cloud") {
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.size += 0.28;
+        }
+
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        if (p.type === "shard") {
+          p.rot += p.vRot;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.beginPath();
+          ctx.moveTo(-p.size / 2, -p.size / 3);
+          ctx.lineTo(p.size / 2, -p.size / 4);
+          ctx.lineTo(p.size / 3, p.size / 2);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.type === "coin") {
+          p.spin += p.vSpin;
+          const sx = Math.max(0.15, Math.abs(Math.cos(p.spin)));
+          ctx.translate(p.x, p.y);
+          ctx.scale(sx, 1);
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#fef9c3";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawFloatingTexts() {
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const t = floatingTexts[i];
+        t.y += t.vy;
+        t.alpha -= 0.019;
+        t.scale += (1 - t.scale) * 0.15;
+        if (t.alpha <= 0) { floatingTexts.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, t.alpha);
+        ctx.translate(t.x, t.y);
+        ctx.scale(t.scale, t.scale);
+        ctx.font = `900 ${t.size}px Outfit, 'Noto Sans Myanmar', sans-serif`;
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "#020617";
+        ctx.lineWidth = 4;
+        ctx.strokeText(t.text, 0, 0);
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 9. MAIN 60FPS PHYSICS & GAME LOOP
+    // ---------------------------------------------------------
+    let lastTs = performance.now();
+
+    function gameLoop(now) {
+      requestAnimationFrame(gameLoop);
+      const rawDt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      // 40ms Micro Hit-Stop freeze frame for punchy impacts
+      if (now < state.hitStopUntil) {
+        drawScene(now);
+        return;
+      }
+
+      const dt = now < state.slowMoUntil ? rawDt * 0.25 : rawDt;
+      if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - rawDt * 38);
+
+      // Update Pots
+      for (const pot of pots) {
+        pot.x += (pot.targetX - pot.x) * 0.12;
+        pot.angVel = (pot.angVel - 0.012 * Math.sin(pot.angle)) * 0.96;
+        pot.angle += pot.angVel;
+        if (pot.hitFlash > 0) pot.hitFlash = Math.max(0, pot.hitFlash - rawDt * 6);
+      }
+
+      // Update Crowd Players
+      for (let i = 0; i < crowd.length; i++) {
+        const p = crowd[i];
+
+        if (p.status === "spinning") {
+          p.spinTimer -= dt;
+          if (p.spinTimer <= 0) p.status = "dizzy";
+        } else if (p.status !== "normal" && now >= p.statusUntil) {
+          p.status = "normal";
+        }
+
+        if (now > p.nextStumbleAt) {
+          p.nextStumbleAt = now + 900 + Math.random() * 1400;
+          p.stumbleOffset = (Math.random() - 0.5) * (p.status === "dizzy" ? 0.24 : 0.07);
+        }
+
+        if (!state.roundOver && p.status !== "wet" && p.status !== "spinning") {
+          if (p.targetPotId === -1 || pots[p.targetPotId]?.broken) {
+            p.targetPotId = pickRandomIntactPotId();
+          }
+          const targetPot = pots[p.targetPotId];
+          if (targetPot) {
+            const desiredX = Math.max(0.1, Math.min(0.9, targetPot.x + p.stumbleOffset));
+            const diff = desiredX - p.x;
+            p.vx += Math.sign(diff) * Math.min(Math.abs(diff), 0.0046);
+          }
+        }
+
+        // Soft Crowd Separation
+        for (let j = i + 1; j < crowd.length; j++) {
+          const o = crowd[j];
+          const dx = o.x - p.x;
+          const minSep = 0.065;
+          if (Math.abs(dx) < minSep && Math.abs(o.yOffset - p.yOffset) < 22) {
+            const push = (minSep - Math.abs(dx)) * 0.08 * (dx >= 0 ? 1 : -1);
+            p.vx -= push;
+            o.vx += push;
+          }
+        }
+
+        p.x = Math.max(0.08, Math.min(0.92, p.x + p.vx));
+        p.vx *= 0.86;
+        p.walkPhase += Math.abs(p.vx) * 32;
+
+        // Foot dust puffs when scrambling fast
+        if (Math.abs(p.vx) > 0.004 && now > p.nextDustAt) {
+          p.nextDustAt = now + 260;
+          spawnFootDust(p.x * W, H * 0.77 + p.yOffset + 34);
+        }
+
+        // Stick Swing
+        if (p.isSwinging) {
+          p.swingProgress += dt * 3.1;
+          if (p.swingProgress >= 0.5 && !p.hasHitThisSwing) {
+            p.hasHitThisSwing = true;
+            evaluateSwingHit(p);
+          }
+          if (p.swingProgress >= 1) {
+            p.isSwinging = false;
+            p.swingProgress = 0;
+          }
+        }
+      }
+
+      drawScene(now);
+    }
+
+    // ---------------------------------------------------------
+    // 10. AUTO-DEMO, LIVE MODE & STREAMER CONTROLS
+    // ---------------------------------------------------------
+    function simCrowdEvent(type) {
+      const v = MOCK_VIEWERS[Math.floor(Math.random() * MOCK_VIEWERS.length)];
+      const extra = type === "comment" ? String(Math.floor(Math.random() * 5) + 1) : "";
+      window.triggerTikTokEvent(type, v.name, "", extra);
+    }
+
+    function runAutoDemo() {
+      if (!state.autoDemo) return;
+      if (!state.roundOver) {
+        if (crowd.length < 9) {
+          simCrowdEvent("like");
+        } else {
+          const r = Math.random();
+          if (r < 0.06) simCrowdEvent("icecream");
+          else if (r < 0.11) simCrowdEvent("donut");
+          else if (r < 0.16) simCrowdEvent("biggift");
+          else if (r < 0.28) simCrowdEvent("rose");
+          else if (r < 0.45) simCrowdEvent("comment");
+          else simCrowdEvent("like");
+        }
+      }
+      state.autoDemoTimer = setTimeout(runAutoDemo, 320 + Math.random() * 460);
+    }
+
+    document.getElementById("btn-auto-demo").addEventListener("click", () => {
+      state.autoDemo = !state.autoDemo;
+      const btn = document.getElementById("btn-auto-demo");
+      document.getElementById("auto-demo-text").textContent = state.autoDemo ? "Auto-Demo: ON" : "Auto-Demo: OFF";
+      btn.classList.toggle("bg-emerald-500/35", state.autoDemo);
+      btn.classList.toggle("bg-slate-800/80", !state.autoDemo);
+      if (state.autoDemo) runAutoDemo();
+      else clearTimeout(state.autoDemoTimer);
+    });
+
+    document.getElementById("btn-sound").addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById("sound-icon").textContent = state.soundEnabled ? "🔊" : "🔇";
+      document.getElementById("sound-text").textContent = state.soundEnabled ? "Sound: ON" : "Sound: OFF";
+    });
+
+    document.querySelectorAll(".hp-opt").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.potMaxHp = parseInt(btn.dataset.hp, 10);
+        document.querySelectorAll(".hp-opt").forEach(b => {
+          b.className = "hp-opt py-1.5 rounded-lg text-xs font-display font-bold bg-slate-800/80 border border-white/10 text-slate-300 transition";
+        });
+        btn.className = "hp-opt py-1.5 rounded-lg text-xs font-display font-bold bg-amber-500/25 border border-amber-400 text-amber-200 transition";
+        startNewRound();
+      });
+    });
+
+    document.getElementById("max-crowd-slider").addEventListener("input", e => {
+      state.maxCrowd = parseInt(e.target.value, 10);
+      document.getElementById("max-crowd-val").textContent = `${state.maxCrowd} ဦး`;
+      while (crowd.length > state.maxCrowd) crowd.shift();
+      updateHud();
+    });
+
+    const controlPanel = document.getElementById("control-panel");
+    const toggleBtn = document.getElementById("toggle-panel-btn");
+    let hiddenDesktop = false;
+    let isLiveUrlMode = false;
+
+    function togglePanel() {
+      if (isLiveUrlMode) return;
+      if (window.innerWidth < 1024) {
+        controlPanel.classList.toggle("translate-x-full");
+      } else {
+        hiddenDesktop = !hiddenDesktop;
+        controlPanel.classList.toggle("lg:hidden", hiddenDesktop);
+        document.getElementById("toggle-panel-label").textContent = hiddenDesktop ? "Show (H)" : "Control";
+      }
+    }
+    toggleBtn.addEventListener("click", togglePanel);
+    document.getElementById("clean-view-btn").addEventListener("click", togglePanel);
+
+    window.addEventListener("keydown", (e) => {
+      if (isLiveUrlMode || e.target.tagName === "INPUT") return;
+      if (e.key === "h" || e.key === "H" || e.key === "Escape") togglePanel();
+    });
+
+    // Copy LIVE Studio Link (?live=1)
+    document.getElementById("btn-copy-live-link").addEventListener("click", () => {
+      const base = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams();
+      params.set("live", "1");
+      if (document.getElementById("chk-live-no-demo").checked) params.set("demo", "0");
+      if (state.potMaxHp !== 100) params.set("hp", String(state.potMaxHp));
+      if (state.maxCrowd !== 15) params.set("crowd", String(state.maxCrowd));
+      if (!state.soundEnabled) params.set("mute", "1");
+
+      const liveUrl = `${base}?${params.toString()}`;
+      const ta = document.createElement("textarea");
+      ta.value = liveUrl;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (err) {}
+      document.body.removeChild(ta);
+
+      const toast = document.getElementById("copy-toast");
+      toast.textContent = "✅ Copy ကူးပြီး! LIVE Studio -> Add Source -> Link မှာ ထည့်ပါ";
+      toast.classList.remove("opacity-0");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add("opacity-0"), 2600);
+    });
+
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+
+      if (params.get("live") === "1" || params.get("clean") === "1") {
+        isLiveUrlMode = true;
+        document.body.classList.add("live-mode");
+      }
+
+      if (params.get("demo") === "0") {
+        state.autoDemo = false;
+        const btn = document.getElementById("btn-auto-demo");
+        document.getElementById("auto-demo-text").textContent = "Auto-Demo: OFF";
+        btn.classList.remove("bg-emerald-500/35");
+        btn.classList.add("bg-slate-800/80");
+      }
+
+      const hpParam = parseInt(params.get("hp"), 10);
+      if ([50, 100, 200].includes(hpParam)) {
+        state.potMaxHp = hpParam;
+        document.querySelectorAll(".hp-opt").forEach(b => {
+          const active = parseInt(b.dataset.hp, 10) === hpParam;
+          b.className = active
+            ? "hp-opt py-1.5 rounded-lg text-xs font-display font-bold bg-amber-500/25 border border-amber-400 text-amber-200 transition"
+            : "hp-opt py-1.5 rounded-lg text-xs font-display font-bold bg-slate-800/80 border border-white/10 text-slate-300 transition";
+        });
+      }
+
+      const crowdParam = parseInt(params.get("crowd"), 10);
+      if (crowdParam >= 6 && crowdParam <= 20) {
+        state.maxCrowd = crowdParam;
+        document.getElementById("max-crowd-slider").value = crowdParam;
+        document.getElementById("max-crowd-val").textContent = `${crowdParam} ဦး`;
+      }
+
+      if (params.get("mute") === "1") {
+        state.soundEnabled = false;
+        document.getElementById("sound-icon").textContent = "🔇";
+        document.getElementById("sound-text").textContent = "Sound: OFF";
+      }
+    }
+
+    document.getElementById("stage-tap-zone").addEventListener("click", () => simCrowdEvent("like"));
+
+    window.addEventListener("resize", resizeCanvas);
+    window.onload = function () {
+      applyUrlParams();
+      resizeCanvas();
+      startNewRound();
+      if (state.autoDemo) {
+        for (let i = 0; i < 8; i++) simCrowdEvent("like");
+        runAutoDemo();
+      }
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

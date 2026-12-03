@@ -3354,7 +3354,15 @@
     document.addEventListener('pointerdown', () => ensureAudio(), { once: true });
     // LIVE mode: auto-connect the key-free relay (saved username or default) --
     // real TikTok events then arrive via handleLiveFrame -> handleEvent.
-    if (isLiveMode) setTimeout(connectLive, 600);
+    // ALSO auto-connect when a previous visit connected manually and left
+    // the saved route behind (connectLive stores pole2d_live_route='relay';
+    // stopLive / LIVE-end remove it): home-screen-icon and hub launches
+    // carry no ?live=1, and without this read they ran demo-only even
+    // though the user had connected before (2026-12-03 LIVE incident —
+    // mirror of the v3 hub's saved-route auto-connect).
+    let savedLiveRoute = '';
+    try { savedLiveRoute = localStorage.getItem('pole2d_live_route') || ''; } catch (e) {}
+    if (isLiveMode || savedLiveRoute === 'relay') setTimeout(connectLive, 600);
 
     // LIVE relay chip + popover (standalone, no drawer/panel).
     (function () {

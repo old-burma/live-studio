@@ -1968,14 +1968,29 @@
       chip.textContent = musicMuted ? '🔇' : '🔊';
       chip.classList.toggle('off', musicMuted);
     }
+    // ---------- screen wake lock: keep the phone awake during LIVE ----------
+    // Same pattern as the other studio games: acquire on first interaction
+    // (wake locks need a user gesture), re-acquire when the tab becomes
+    // visible again (the lock releases automatically when the tab hides).
+    // Fully guarded: unsupported browsers skip silently. No UI indicator.
+    let wakeLockSentinel = null;
+    async function wakeLockStart() {
+      if (!('wakeLock' in navigator) || document.hidden) return;
+      if (wakeLockSentinel && !wakeLockSentinel.released) return;
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      } catch (e) { /* denied / unsupported: stay silent */ }
+    }
     // Autoplay-safe starters: first tap/click anywhere (the music dot handles
     // itself in its own click), first key, and visibility return.
     window.addEventListener('pointerdown', e => {
+      wakeLockStart();
       if (e.target && e.target.id === 'music-chip') return;
       musicStart();
     }, { capture: true });
-    window.addEventListener('keydown', () => musicStart());
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) musicStart(); });
+    window.addEventListener('keydown', () => { musicStart(); wakeLockStart(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { musicStart(); wakeLockStart(); } });
     (function wireMusicChip() {
       const chip = document.getElementById('music-chip');
       if (chip) chip.addEventListener('click', musicToggle);

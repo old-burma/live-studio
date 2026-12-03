@@ -178,6 +178,7 @@
     .tb-main h1 {
       font-size: 19px;
       font-weight: 800;
+      white-space: nowrap;
       color: #ffd94d;
       letter-spacing: 0.2px;
       white-space: nowrap;
@@ -209,22 +210,40 @@
       clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
     }
 
-    .tb-sub {
-      margin-top: 4px;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #ffe9a8;
-      text-shadow: 0 1px 5px rgba(0,0,0,0.9);
+    /* Announcement row — its OWN fixed row in the top band (stage px), fully
+       decoupled from the title banner's flow height so a long line or a wide
+       fallback font can never push it into the ticker. Single line, ellipsis. */
+    #announce-row {
+      position: absolute;
+      top: 116px;
+      left: 15%;
+      right: 15%;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
     }
 
-    /* Gift-guide ticker — pinned band under the announcement line, above the
-       pole masts (mast tops at stage y=179/1400 = 12.8%), centre 15%→85% only.
-       Scrolls left → right, seamless (two identical halves). */
+    #champion-line {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #ffe9a8;
+      text-shadow: 0 1px 5px rgba(0,0,0,0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Gift-guide ticker — second fixed row of the top band, below the
+       announcement row with a clear gap, above the pole masts (mast tops at
+       stage y=179), centre 15%→85% only. Scrolls left → right, seamless
+       (two identical halves). */
     #gift-ticker {
       position: absolute;
       left: 15%;
       right: 15%;
-      top: 10.45%;
+      top: 144px;
       overflow: hidden;
       background: rgba(8, 8, 18, 0.55);
       border: 1px solid rgba(245, 197, 66, 0.30);
@@ -525,6 +544,25 @@
     .climber-tag.sand { border-color: #f5c542; box-shadow: 0 0 10px rgba(245,197,66,0.6); }
     .climber-tag.oil { border-color: #64748b; background: rgba(15,15,20,0.92); }
     .climber-tag.rocket { border-color: #ff4757; box-shadow: 0 0 12px rgba(255,71,87,0.8); }
+    /* viewer occupants get gold tags (demos keep the plain dark tag) */
+    .climber-tag.viewer { border-color: rgba(245,197,66,0.95); background: linear-gradient(160deg, rgba(66,44,4,0.92), rgba(20,16,4,0.92)); color: #ffe9a8; }
+    .hb-row.viewer .hb-name { color: #ffd94d; }
+    /* waiting-queue figure tags + overflow chip */
+    .queue-tag {
+      position: absolute; transform: translate(-50%, -100%);
+      background: linear-gradient(160deg, rgba(66,44,4,0.9), rgba(20,16,4,0.9));
+      border: 1px solid rgba(245,197,66,0.85); border-radius: 6px;
+      padding: 1.5px 7px; font-size: 10px; font-weight: 700; white-space: nowrap;
+      color: #ffe9a8; box-shadow: 0 3px 8px rgba(0,0,0,0.5); text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+      max-width: 130px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .queue-more {
+      position: absolute; transform: translate(-50%, -50%);
+      background: rgba(8,8,12,0.88); border: 1px dashed rgba(245,197,66,0.7); border-radius: 999px;
+      padding: 3px 10px; font-size: 11px; font-weight: 800; color: #ffd94d; white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    .winner-card .w-fortune.long { font-size: 11px; line-height: 1.5; }
 
     /* Bottom gift guide bar (bottom-centre) */
     .hud-bottom {
@@ -598,29 +636,53 @@
 
     /* LIVE relay chip + popover (standalone: no drawer/panel dependency).
        Lives in #stage-fit (NOT #stage-wrap) so it stays tap-sized at any
-       viewport instead of shrinking with the 900x1400 stage scale. */
+       viewport instead of shrinking with the 900x1400 stage scale.
+       Clean-stage rule: the chip is a tiny semi-transparent dot hugging the
+       right edge — it never sits on a pole or climber. */
     #live-chip {
       position: absolute;
-      right: 10px;
-      top: 46%;
+      right: 4px;
+      top: 50%;
       transform: translateY(-50%);
-      width: 44px; height: 44px;
+      width: 20px; height: 20px;
       border-radius: 50%;
-      border: 2px solid rgba(245,197,66,0.7);
-      background: rgba(10,10,18,0.72);
-      backdrop-filter: blur(8px);
-      color: #fff; font-size: 21px; line-height: 1;
+      border: 1px solid rgba(245,197,66,0.45);
+      background: rgba(10,10,18,0.45);
+      backdrop-filter: blur(4px);
+      color: #fff; font-size: 10px; line-height: 1;
       display: flex; align-items: center; justify-content: center;
       cursor: pointer; z-index: 30;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      opacity: 0.55;
       padding: 0;
     }
-    #live-chip.busy { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.6); }
-    #live-chip.on { border-color: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,0.6); }
+    #live-chip:hover { opacity: 1; }
+    #live-chip.busy { border-color: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.6); opacity: 1; }
+    #live-chip.on { border-color: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.6); opacity: 1; }
+    /* Music toggle — same discreet edge dot, stacked just above the relay dot. */
+    #music-chip {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(calc(-50% - 26px));
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(245,197,66,0.45);
+      background: rgba(10,10,18,0.45);
+      backdrop-filter: blur(4px);
+      color: #fff; font-size: 10px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 30;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      opacity: 0.55;
+      padding: 0;
+    }
+    #music-chip:hover { opacity: 1; }
+    #music-chip.off { opacity: 0.35; }
     #live-pop {
       position: absolute;
-      right: 64px;
-      top: 46%;
+      right: 28px;
+      top: 50%;
       transform: translateY(-50%);
       width: 252px;
       max-width: calc(100% - 80px);
@@ -649,6 +711,21 @@
       font-size: 13.5px; font-weight: 800; padding: 8px 10px; cursor: pointer;
     }
     #live-status-text { font-size: 11.5px; line-height: 1.45; color: #e2e8f0; margin-top: 8px; min-height: 16px; }
+    #speak-code {
+      width: 100%; box-sizing: border-box;
+      background: rgba(0,0,0,0.45); color: #fff;
+      border: 1px solid rgba(245,197,66,0.5); border-radius: 8px;
+      font-size: 14px; padding: 7px 9px; outline: none;
+    }
+    #btn-speak {
+      width: 100%; margin-top: 9px;
+      background: rgba(0,0,0,0.45); color: #e2e8f0;
+      border: 1px solid rgba(245,197,66,0.5); border-radius: 9px;
+      font-size: 13px; font-weight: 700; padding: 8px 10px; cursor: pointer;
+    }
+    #btn-speak.on { background: linear-gradient(160deg, #0e9f6e, #047857); color: #fff; border-color: rgba(34,197,94,0.7); }
+    #speak-hint { font-size: 11.5px; line-height: 1.45; color: #fbbf24; margin-top: 7px; }
+    #speak-status { font-size: 11.5px; line-height: 1.45; color: #e2e8f0; margin-top: 7px; min-height: 14px; }
     .live-dot.on { background: #22c55e; animation: none; }
     .live-dot.busy { background: #f59e0b; }
 
@@ -679,13 +756,14 @@
         <span class="tb-garland right">🌺🌿🌸</span>
       </div>
       <div class="tb-ribbon">✦ Live ပြိုင်ပွဲ ✦</div>
-      <div class="tb-sub" id="champion-line">ချန်ပီယံ — ဆုအိတ် အရင် ဆွတ်ခူးသူ</div>
     </div>
+
+    <div id="announce-row"><span id="champion-line">ချန်ပီယံ — ဆုအိတ် အရင် ဆွတ်ခူးသူ</span></div>
 
     <div id="gift-ticker" aria-hidden="true">
       <div class="tick-track">
-        <span class="tick-half">🌹 နှင်းဆီ = Turbo အမြန်တက် 🚀 • 🍦 ရေခဲမုန့် = ခေါင်းဆောင်ကို ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = အကြီးစား အရှိန်တင် • ❤️ Like + Comment = ကိုယ့်လူကို အားပေး ✦ 🌹 နှင်းဆီ = Turbo အမြန်တက် 🚀 • 🍦 ရေခဲမုန့် = ခေါင်းဆောင်ကို ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = အကြီးစား အရှိန်တင် • ❤️ Like + Comment = ကိုယ့်လူကို အားပေး ✦ </span>
-        <span class="tick-half">🌹 နှင်းဆီ = Turbo အမြန်တက် 🚀 • 🍦 ရေခဲမုန့် = ခေါင်းဆောင်ကို ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = အကြီးစား အရှိန်တင် • ❤️ Like + Comment = ကိုယ့်လူကို အားပေး ✦ 🌹 နှင်းဆီ = Turbo အမြန်တက် 🚀 • 🍦 ရေခဲမုန့် = ခေါင်းဆောင်ကို ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = အကြီးစား အရှိန်တင် • ❤️ Like + Comment = ကိုယ့်လူကို အားပေး ✦ </span>
+        <span class="tick-half">💬 Comment = တန်းစီ ဝင် အလှည့်စောင့် • 🌹 နှင်းဆီ = တန်းကျော် ကိုယ်တိုင် တက် Turbo • 🍦 ရေခဲမုန့် = ခေါင်းဆောင် ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = တန်းကျော် အကြီးစား အရှိန်တင် ✦ 💬 Comment = တန်းစီ ဝင် အလှည့်စောင့် • 🌹 နှင်းဆီ = တန်းကျော် ကိုယ်တိုင် တက် Turbo • 🍦 ရေခဲမုန့် = ခေါင်းဆောင် ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = တန်းကျော် အကြီးစား အရှိန်တင် ✦ </span>
+        <span class="tick-half">💬 Comment = တန်းစီ ဝင် အလှည့်စောင့် • 🌹 နှင်းဆီ = တန်းကျော် ကိုယ်တိုင် တက် Turbo • 🍦 ရေခဲမုန့် = ခေါင်းဆောင် ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = တန်းကျော် အကြီးစား အရှိန်တင် ✦ 💬 Comment = တန်းစီ ဝင် အလှည့်စောင့် • 🌹 နှင်းဆီ = တန်းကျော် ကိုယ်တိုင် တက် Turbo • 🍦 ရေခဲမုန့် = ခေါင်းဆောင် ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = တန်းကျော် အကြီးစား အရှိန်တင် ✦ </span>
       </div>
     </div>
 
@@ -748,6 +826,7 @@
     </div>
 
   </div>
+  <button id="music-chip" title="တေးဂီတ ဖွင့်/ပိတ်">🔊</button>
   <button id="live-chip" title="TikTok LIVE ချိတ်ဆက်မှု">🛟</button>
   <div id="live-pop" role="dialog" aria-label="TikTok LIVE">
     <div class="lp-title"><span>🛟 TikTok LIVE</span><button class="lp-close" id="live-pop-close" aria-label="ပိတ်မယ်">✕</button></div>
@@ -755,7 +834,13 @@
     <input id="live-user" type="text" value="old.burma.com" autocomplete="off" spellcheck="false">
     <button id="btn-live-relay">🛟 Server နဲ့ ချိတ်မယ် (Key မလို)</button>
     <div id="live-status-text">ပိတ်ထားပါတယ်</div>
+    <label for="speak-code">Speak code (Comment/Gift အသံဖတ်)</label>
+    <input id="speak-code" type="password" placeholder="Speak code" autocomplete="off" spellcheck="false">
+    <button id="btn-speak">🔊 Comment/Gift ဖတ်ပြတာ: ပိတ်</button>
+    <div id="speak-hint" hidden>Speak code အရင် ထည့်ပါ — code က ဒီ device ထဲမှာပဲ သိမ်းထားပါတယ်</div>
+    <div id="speak-status"></div>
   </div>
+  <audio id="announce-audio" src="announce.mp3" preload="auto" style="display:none"></audio>
   </div>
 
   <script>
@@ -769,6 +854,10 @@
     const isLiveMode = params.get('live') === '1';
     const paramMute = params.get('mute') === '1';
     const qaMode = params.get('qa') === '1';
+    const mercyParam = parseFloat(params.get('mercy'));
+    const MERCY_SECS = (mercyParam > 0) ? mercyParam : 30 * 60; // gift-free interval before a mercy win (QA override: ?mercy=SECONDS)
+    const announceParam = parseFloat(params.get('announce'));
+    const ANNOUNCE_SECS = (announceParam > 0) ? announceParam : 30 * 60; // voice-announcement interval (QA override: ?announce=SECONDS)
     if (isLiveMode) document.body.classList.add('live-mode');
     let soundEnabled = !paramMute;
 
@@ -782,6 +871,9 @@
     const HIP_TOP = 365;                   // hip anchor at height = POLE_HEIGHT (win-take grab hand lands on the prize bag)
     const POLE_HEIGHT = 18;
     const PACE_MUL = 0.5; // overall race pace (1 = original speed; user: climbing was too fast)
+    const SLIP_ZONE = POLE_HEIGHT * 0.88; // greased-top ceiling: unpowered climbers fall from here
+    const QUEUE_X = [50, 140, 283, 426, 569, 706]; // ground slots for waiting viewer figures
+    const QUEUE_MAX_SHOW = 6;
     const hipY = h => HIP_GROUND - (h / POLE_HEIGHT) * (HIP_GROUND - HIP_TOP);
 
     // ================= Racers & designs =================
@@ -828,14 +920,54 @@
         pattern: 'tartan', bulk: 0.95, h: 0.99, torsoW: 0.94, female: true
       }
     ];
+    // ================= FORTUNE POOL (ဗေဒင်/ဆုတောင်းစာ) =================
+    // Winner-card blessing lines — EDIT FREELY: add/remove lines in this
+    // array only. Timeless phrasing (no hard-coded year). pickFortune()
+    // never repeats one within the last 10 shown.
     const FORTUNES = [
-      '၂၀၂၇ မှာ အခက်အခဲတွေအားလုံးကို ကျော်ဖြတ်ပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!',
-      'နှစ်သစ်မှာ ငွေဝင်ကြမ်းပြီး ကိုယ်ပိုင်လုပ်ငန်း/အလုပ်အကိုင် အောင်မြင်မယ်!',
-      'ဒီနှစ်ထဲမှာ မထင်မှတ်ထားတဲ့ ကံကောင်းခြင်းနဲ့ လက်ဆောင်ကြီး ရမယ်!',
-      '၂၀၂၇ မှာ စိတ်ချမ်းသာမှုအပြည့်နဲ့ ဖူးစာရှင်/ချစ်ရသူနဲ့ ပျော်ရွှင်ရမယ်!',
-      'ကြိုးစားသမျှ အရာထင်ပြီး မိသားစုဂုဏ်တက်မယ့် နှစ်သစ်ကံထူးရှင်!',
-      'ဘယ်လောက်ချောချော မပြုတ်ကျဘဲ ပန်းတိုင်ရောက်မယ့် ဇွဲကောင်းသူ!'
+      // စီးပွား / wealth
+      'လာမယ့်နှစ်မှာ ငွေဝင်လမ်းတွေ ပွင့်ပြီး စီးပွားရေး အရှိန်အဟုန် ကောင်းမယ့်နှစ်!',
+      'ဒီနှစ်ထဲမှာ မထင်မှတ်ထားတဲ့ အခွင့်အလမ်းကနေ ဝင်ငွေ အပိုတွေ ရလာမယ်!',
+      'ကိုယ်ပိုင်လုပ်ငန်း စချင်တဲ့ အိပ်မက် ဒီနှစ်ထဲမှာ အကောင်အထည် ပေါ်မယ်!',
+      'ကံကောင်းပြီး အမြတ်တွေ ဆက်တိုက် ရမယ့် ကာလ ရောက်နေပြီ!',
+      // ဖူးစာ / love
+      'ဖူးစာရှင် အစစ်နဲ့ ဆုံရပြီး စိတ်တူကိုယ်တူ ပျော်ရွှင်ရမယ့် ကာလ ရောက်လာပြီ!',
+      'ချစ်ရသူနဲ့ နားလည်မှု ပိုတိုးပြီး ဆက်ဆံရေး ချိုမြိန်လာမယ်!',
+      'ဒီနှစ်ထဲမှာ မင်္ဂလာ သတင်းကောင်း ကြားရဖို့ အလွန် နီးစပ်နေပြီ!',
+      // ကျန်းမာ / health
+      'ကျန်းမာရေး ကောင်းပြီး စိတ်ရောကိုယ်ပါ လန်းဆန်း အားအင် ပြည့်မယ့်နှစ်!',
+      'မိသားစုဝင် အားလုံး ကျန်းကျန်းမာမာနဲ့ အန္တရာယ် ကင်းရှင်းမယ့် ကာလ!',
+      // ကံ / luck
+      'ကံဇာတာ ထိုးတက်နေတဲ့ ကာလ — လုပ်သမျှ အဆင်ပြေပြီး လိုချင်တာ ရမယ်!',
+      'ထီပေါက်နိုင်တဲ့ ကံမျိုးနဲ့ ကြုံနေပြီ — အခွင့်အရေးကို လက်မလွတ်နဲ့!',
+      'အတိတ်က ကုသိုလ်တွေ အကျိုးပေးပြီး ကူညီမယ့်သူ အလိုလို ပေါ်လာမယ်!',
+      // အောင်မြင် / success
+      'ကြိုးစားသမျှ အရာထင်ပြီး ပတ်ဝန်းကျင်က အသိအမှတ်ပြုခံရမယ့်နှစ်!',
+      'စာမေးပွဲ အင်တာဗျူး ဘာပဲ ဖြစ်ဖြစ် အောင်မြင်မှု ရဖို့ ကံ ပါလာပြီ!',
+      'ရည်မှန်းချက် ပန်းတိုင်ကို တစ်ဆင့်ပြီး တစ်ဆင့် တက်လှမ်း အောင်မြင်မယ်!',
+      // မိသားစု / family
+      'မိသားစု စည်းလုံးပြီး အိမ်တွင်း ပျော်ရွှင်မှု အပြည့်နဲ့ ပြည့်စုံမယ့်ကာလ!',
+      'မိဘကို ကျေးဇူးဆပ်ခွင့် ရပြီး ကုသိုလ် အကျိုးတွေ ပြန် ခံစားရမယ်!',
+      'အိမ်သစ် ကားသစ် စတဲ့ ကြီးကျယ်တဲ့ အရာတွေ ပိုင်ဆိုင်ရဖို့ နီးပြီ!',
+      // ခရီး / travel
+      'ခရီးသွားရင်း ကံကောင်းခြင်းနဲ့ အခွင့်အလမ်းသစ်တွေ ဆုံရမယ့် ကာလ!',
+      'နေရာသစ်မှာ အစစ အဆင်ပြေပြီး အလုပ်အကိုင် အခွင့်အလမ်း ပွင့်မယ့် ကံ ပါလာပြီ!',
+      // ဆုတောင်း ပြည့် / wishes
+      'စိတ်ထဲက တိတ်တခိုး ဆုတောင်းထားတာတွေ တစ်ခုပြီး တစ်ခု ပြည့်လာမယ်!',
+      'ဘယ်လောက် ခက်ခဲပါစေ နောက်ဆုံးမှာ ကိုယ့်ဘက်က အနိုင်ရမယ့် ဇာတာ!',
+      'လူကြီးသူမ ဆရာသမားတွေရဲ့ စေတနာနဲ့ လမ်းကြောင်း မှန်ကို တွေ့ရမယ်!',
+      'ဒီနှစ်ထဲမှာ နာမည် ဂုဏ်သတင်း ကောင်းပြီး လူချစ်လူခင် များလာမယ်!',
+      'ဆုံးရှုံးဖူးတာတွေ ပြန်ရပြီး စိတ်ညစ်စရာတွေ အကုန် လွင့်ပြယ်သွားမယ်!',
+      'ဘယ်လောက် ချောချော မပြုတ်ကျဘဲ ပန်းတိုင် ရောက်မယ့် ဇွဲကောင်းသူ!'
     ];
+    let fortuneRecent = [];
+    function pickFortune() {
+      let idx;
+      do { idx = Math.floor(Math.random() * FORTUNES.length); } while (fortuneRecent.includes(idx));
+      fortuneRecent.push(idx);
+      if (fortuneRecent.length > 10) fortuneRecent.shift();
+      return FORTUNES[idx];
+    }
 
     // ================= Vector helpers =================
     const vsub = (a, b) => [a[0] - b[0], a[1] - b[1]];
@@ -1640,14 +1772,141 @@
       src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
     }
     const sfx = {
-      boost() { tone(520, 0.16, 'triangle', 0.16, 880); },
-      turbo() { tone(300, 0.4, 'sawtooth', 0.10, 1200); tone(600, 0.3, 'triangle', 0.10, 1500); },
-      slip() { tone(700, 0.45, 'sine', 0.14, 120); noiseBurst(0.25, 0.10, 700); },
+      boost() { musicDuck(0.3); tone(520, 0.16, 'triangle', 0.16, 880); },
+      turbo() { musicDuck(0.5); tone(300, 0.4, 'sawtooth', 0.10, 1200); tone(600, 0.3, 'triangle', 0.10, 1500); },
+      slip() { musicDuck(0.4); tone(700, 0.45, 'sine', 0.14, 120); noiseBurst(0.25, 0.10, 700); },
       splash() { noiseBurst(0.4, 0.16, 1100); tone(240, 0.25, 'sine', 0.08, 90); },
-      rocket() { noiseBurst(0.7, 0.14, 500); tone(180, 0.7, 'sawtooth', 0.10, 900); },
-      win() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.35, 'triangle', 0.16), i * 110)); noiseBurst(0.5, 0.06, 3000); },
+      rocket() { musicDuck(0.8); noiseBurst(0.7, 0.14, 500); tone(180, 0.7, 'sawtooth', 0.10, 900); },
+      win() { musicDuck(1.6); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.35, 'triangle', 0.16), i * 110)); noiseBurst(0.5, 0.06, 3000); },
       pop() { tone(880, 0.07, 'square', 0.06); }
     };
+
+    // ================= Background music (WebAudio synth, no audio files) =================
+    // Myanmar festival loop in the house style of the other studio games:
+    // pentatonic lead (pat-waing style), gong on the bar lines, hand-drum +
+    // shaker pattern, ~116 BPM. Autoplay policy: the engine only starts on
+    // the first user interaction or the first LIVE event, and resumes when
+    // the page becomes visible again. Default ON once started; the edge-dot
+    // toggle (🔊/🔇) mutes it. Event SFX stay on top — stingers duck the bus.
+    const MUSIC_BPM = 116, MUSIC_STEP = 60 / MUSIC_BPM / 2;   // 8th-note grid
+    const MUSIC_STEPS = 32;                                    // 4 bars
+    const MUSIC_SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25]; // C pentatonic, 2 octaves of degrees
+    const MUSIC_LEAD = [4, -1, 3, 4, 5, -1, 4, 3, 2, -1, 3, 2, 1, -1, 2, -1,
+                        4, -1, 3, 4, 5, -1, 7, 5, 4, -1, 3, 2, 1, -1, -1, -1];
+    const MUSIC_VOL = 0.5;
+    let musicStarted = false, musicMuted = false, musicGain = null;
+    let musicStep = 0, musicNextT = 0, musicTimer = null, musicNoiseBuf = null;
+
+    function musicBus() {
+      const ac = ensureAudio(); if (!ac) return null;
+      if (!musicGain) { musicGain = ac.createGain(); musicGain.gain.value = musicMuted ? 0 : MUSIC_VOL; musicGain.connect(ac.destination); }
+      return musicGain;
+    }
+    function musicNoise(ac) {
+      if (!musicNoiseBuf) {
+        musicNoiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = musicNoiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      return musicNoiseBuf;
+    }
+    function mTone(t, freq, dur, type, vol, slideTo) {
+      const ac = audioCtx, g = musicGain; if (!ac || !g) return;
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      og.gain.setValueAtTime(vol, t);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.02);
+    }
+    function mNoise(t, dur, vol, filterType, freq, q) {
+      const ac = audioCtx, g = musicGain; if (!ac || !g) return;
+      const src = ac.createBufferSource(); src.buffer = musicNoise(ac); src.loop = true;
+      const f = ac.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q || 0.8;
+      const og = ac.createGain();
+      og.gain.setValueAtTime(vol, t);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(og); og.connect(g); src.start(t); src.stop(t + dur + 0.02);
+    }
+    function musicPlayStep(s, t) {
+      // hand drum: thump on every beat, "tok" accent on the off-bar beats
+      if (s % 2 === 0) mTone(t, 150, 0.13, 'sine', 0.50, 68);
+      if (s % 8 === 4) mNoise(t, 0.06, 0.20, 'bandpass', 1800, 1.2);
+      // shaker on every off-8th
+      if (s % 2 === 1) mNoise(t, 0.04, 0.10, 'highpass', 6000, 0.7);
+      // gong on bar lines (steps 0/16) + a softer stroke mid-loop (step 24)
+      if (s === 0 || s === 16) { mTone(t, 98, 1.9, 'sine', 0.42, 92); mTone(t, 196, 1.2, 'sine', 0.14); }
+      if (s === 24) { mTone(t, 130.81, 1.4, 'sine', 0.30, 124); mTone(t, 261.63, 0.9, 'sine', 0.10); }
+      // bass pluck on the beat under the riff
+      if (s % 4 === 0) mTone(t, MUSIC_SCALE[0] / 2, 0.24, 'triangle', 0.20);
+      if (s % 4 === 2 && (s >> 2) % 2 === 1) mTone(t, MUSIC_SCALE[2] / 2, 0.2, 'triangle', 0.14);
+      // lead riff (pat-waing style: bright double-course)
+      const li = MUSIC_LEAD[s];
+      if (li >= 0) {
+        const f = MUSIC_SCALE[li];
+        mTone(t, f, 0.22, 'triangle', 0.26);
+        mTone(t, f * 2, 0.16, 'sine', 0.10);
+      }
+    }
+    function musicSchedule() {
+      const ac = audioCtx; if (!ac || !musicGain) return;
+      if (ac.state !== 'running') return;   // frozen clock: wait for resume
+      while (musicNextT < ac.currentTime + 0.30) {
+        musicPlayStep(musicStep, musicNextT);
+        musicStep = (musicStep + 1) % MUSIC_STEPS;
+        musicNextT += MUSIC_STEP;
+      }
+    }
+    function musicStart() {
+      if (!soundEnabled) return;
+      const ac = ensureAudio(); if (!ac) return;
+      if (!musicBus()) return;
+      if (musicStarted) { if (ac.state === 'suspended') ac.resume(); return; }
+      musicStarted = true;
+      musicStep = 0; musicNextT = ac.currentTime + 0.06;
+      musicTimer = setInterval(musicSchedule, 90);
+      musicSchedule();
+    }
+    function musicDuck(dur) {
+      if (!musicStarted || !musicGain || !audioCtx || musicMuted) return;
+      const t = audioCtx.currentTime;
+      musicGain.gain.cancelScheduledValues(t);
+      musicGain.gain.setValueAtTime(Math.max(musicGain.gain.value, 0.0001), t);
+      musicGain.gain.exponentialRampToValueAtTime(MUSIC_VOL * 0.3, t + 0.05);
+      musicGain.gain.exponentialRampToValueAtTime(MUSIC_VOL, t + (dur || 0.5));
+    }
+    function musicToggle() {
+      if (!musicStarted) {           // first touch is the toggle itself: start muted
+        musicMuted = true;
+        musicStart();
+      } else {
+        musicMuted = !musicMuted;
+        if (musicGain && audioCtx) {
+          const t = audioCtx.currentTime;
+          musicGain.gain.cancelScheduledValues(t);
+          musicGain.gain.setValueAtTime(Math.max(musicGain.gain.value, 0.0001), t);
+          musicGain.gain.exponentialRampToValueAtTime(musicMuted ? 0.0001 : MUSIC_VOL, t + 0.12);
+        }
+      }
+      musicPaint();
+    }
+    function musicPaint() {
+      const chip = document.getElementById('music-chip'); if (!chip) return;
+      chip.textContent = musicMuted ? '🔇' : '🔊';
+      chip.classList.toggle('off', musicMuted);
+    }
+    // Autoplay-safe starters: first tap/click anywhere (the music dot handles
+    // itself in its own click), first key, and visibility return.
+    window.addEventListener('pointerdown', e => {
+      if (e.target && e.target.id === 'music-chip') return;
+      musicStart();
+    }, { capture: true });
+    window.addEventListener('keydown', () => musicStart());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) musicStart(); });
+    (function wireMusicChip() {
+      const chip = document.getElementById('music-chip');
+      if (chip) chip.addEventListener('click', musicToggle);
+    })();
 
     // ================= DOM refs =================
     const $ = id => document.getElementById(id);
@@ -1685,7 +1944,9 @@
       slipT: 0, dazed: 0, splashT: 0,
       state: 'idle', stateT: 0, winT: 0, celebrate: false,
       lastDrive: 0, lag: null, lagN: null, slipLag: null,
-      tagEl: null, rowEl: null
+      tagEl: null, rowEl: null,
+      occ: { kind: 'demo', demo: i, name: r.name, design: DESIGNS[i], colorCss: '#' + r.color.toString(16).padStart(6, '0') },
+      ceilFall: false, oilFall: false
     }));
     let hallOfFame = [];
     let winner = null, celebrateTimer = 0, roundTime = 0, winOverlayTimer = null;
@@ -1693,6 +1954,15 @@
     let fireworks = [], confetti = [], splashes = [];
     let lastTs = null, hudAcc = 1;
     let frozen = false, frozenT = 12.35;
+    // ---- viewer participation state (queue / swaps / mercy) ----
+    let queue = [];              // waiting viewers: {name, design, colorCss, tagEl, lag, phaseOff, tagX, tagY}
+    let clockSec = 0;            // monotonic game clock (never resets)
+    let announceMsg = '', announceUntil = -1;
+    let giftClock = 0;           // seconds since the last gift event (mercy clock)
+    let mercySlot = null, mercyUntil = -1;
+    const queueMoreEl = document.createElement('div');
+    queueMoreEl.className = 'queue-more'; queueMoreEl.style.display = 'none';
+    labelLayer.appendChild(queueMoreEl);
 
     // climber tags
     racers.forEach(r => {
@@ -1717,18 +1987,148 @@
     function sortedRacers() { return [...racers].sort((a, b) => b.height - a.height); }
     function leader() { return sortedRacers()[0]; }
 
-    function resetRound() {
-      racers.forEach((r, i) => {
-        r.height = 0.5 + i * 0.3; r.vel = 0; r.pace = 0.78 + Math.random() * 0.26;
-        r.sandyTimer = r.turboTimer = r.oilTimer = r.rocketTimer = 0;
-        r.finished = false; r.celebrate = false; r.state = 'idle'; r.stateT = 0;
-        r.slipT = 0; r.dazed = 0; r.splashT = 0; r.phase = Math.random() * 6;
-        r.tagEl.classList.remove('sand', 'oil', 'rocket');
+    // ================= Occupants, viewer designs & the waiting queue =================
+    // A pole slot's racer object is just the seat; WHO sits in it is r.occ —
+    // a demo identity (fixed cast) or a viewer identity (name + generated look).
+    function hashName(name) { let h = 7; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+    const VIEWER_SKINS = [
+      { skin: [198, 148, 110], skinDark: [172, 120, 84], skinFar: [158, 110, 76] },
+      { skin: [186, 130, 94], skinDark: [160, 108, 70], skinFar: [146, 98, 64] },
+      { skin: [208, 162, 124], skinDark: [184, 134, 96], skinFar: [170, 122, 88] },
+      { skin: [172, 118, 82], skinDark: [146, 96, 60], skinFar: [134, 88, 54] }
+    ];
+    // Palette presets for viewer puppets (headband/wrap + blouse + longyi colours)
+    const VIEWER_PALETTES = [
+      { band: [30, 144, 255], bandDark: [20, 100, 190], blouse: [64, 145, 220], blouseDark: [40, 108, 175], lyBase: [28, 74, 140], lyDark: [16, 44, 92], lyStripe: [240, 200, 90], lyGold: [232, 184, 75], pattern: 'tartan', flower: [255, 143, 181] },
+      { band: [46, 213, 115], bandDark: [30, 160, 84], blouse: [88, 200, 130], blouseDark: [56, 160, 96], lyBase: [24, 110, 66], lyDark: [12, 70, 40], lyStripe: [250, 220, 120], lyGold: [226, 190, 80], pattern: 'stripes', flower: [255, 214, 120] },
+      { band: [255, 165, 2], bandDark: [205, 125, 0], blouse: [245, 180, 60], blouseDark: [205, 140, 30], lyBase: [146, 84, 20], lyDark: [96, 52, 10], lyStripe: [255, 235, 170], lyGold: [255, 220, 110], pattern: 'tartan', flower: [255, 120, 120] },
+      { band: [165, 94, 234], bandDark: [120, 60, 185], blouse: [178, 120, 235], blouseDark: [138, 84, 195], lyBase: [92, 52, 150], lyDark: [56, 30, 100], lyStripe: [215, 180, 255], lyGold: [216, 178, 90], pattern: 'acheik', flower: [190, 150, 255] },
+      { band: [255, 107, 129], bandDark: [205, 70, 95], blouse: [240, 120, 145], blouseDark: [198, 84, 112], lyBase: [150, 40, 74], lyDark: [100, 24, 48], lyStripe: [255, 190, 205], lyGold: [240, 190, 90], pattern: 'acheik', flower: [255, 170, 190] },
+      { band: [32, 200, 190], bandDark: [18, 150, 142], blouse: [90, 205, 195], blouseDark: [55, 165, 155], lyBase: [16, 105, 100], lyDark: [8, 66, 62], lyStripe: [190, 250, 240], lyGold: [220, 200, 110], pattern: 'stripes', flower: [140, 240, 230] },
+      { band: [240, 240, 235], bandDark: [180, 178, 168], blouse: [235, 232, 222], blouseDark: [198, 194, 180], lyBase: [70, 70, 84], lyDark: [42, 42, 54], lyStripe: [230, 226, 210], lyGold: [214, 186, 104], pattern: 'tartan', flower: [255, 143, 181] },
+      { band: [120, 78, 45], bandDark: [82, 50, 26], blouse: [150, 105, 70], blouseDark: [112, 76, 48], lyBase: [96, 58, 30], lyDark: [60, 34, 16], lyStripe: [235, 200, 140], lyGold: [226, 190, 80], pattern: 'tartan', flower: [255, 200, 120] }
+    ];
+    function makeViewerDesign(name) {
+      const h = hashName(name);
+      const pal = VIEWER_PALETTES[h % VIEWER_PALETTES.length];
+      const sk = VIEWER_SKINS[(h >>> 4) % VIEWER_SKINS.length];
+      const female = ((h >>> 6) % 5) < 2;
+      const hairStyle = female ? ['bun', 'ponytail', 'bob'][(h >>> 8) % 3] : (((h >>> 8) % 3 === 0) ? 'gaungbaung' : 'band');
+      return {
+        skin: sk.skin, skinDark: sk.skinDark, skinFar: sk.skinFar,
+        hair: [22, 16, 12], hairStyle,
+        band: pal.band, bandDark: pal.bandDark, wrap: pal.band, wrapDark: pal.bandDark,
+        flower: pal.flower, blouse: pal.blouse, blouseDark: pal.blouseDark,
+        lyBase: pal.lyBase, lyDark: pal.lyDark, lyStripe: pal.lyStripe, lyGold: pal.lyGold,
+        pattern: pal.pattern,
+        bulk: 0.92 + (h % 14) / 100, h: 0.95 + ((h >>> 5) % 9) / 100,
+        torsoW: female ? 0.92 : 1.0, female, thanaka: (h % 7 === 0)
+      };
+    }
+    function viewerColorCss(name) {
+      const pal = VIEWER_PALETTES[hashName(name) % VIEWER_PALETTES.length];
+      return '#' + pal.band.map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+    function demoOcc(i) { return { kind: 'demo', demo: i, name: RACERS[i].name, design: DESIGNS[i], colorCss: '#' + RACERS[i].color.toString(16).padStart(6, '0') }; }
+    function viewerOcc(name) { return { kind: 'viewer', name, design: makeViewerDesign(name), colorCss: viewerColorCss(name) }; }
+    function setOccupant(r, occ, startHeight) {
+      r.occ = occ; r.name = occ.name; r.design = occ.design; r.colorCss = occ.colorCss;
+      r.height = startHeight !== undefined ? startHeight : 0.5;
+      r.vel = 0; r.sandyTimer = r.turboTimer = r.oilTimer = r.rocketTimer = 0;
+      r.ceilFall = false; r.oilFall = false; r.dazed = 0; r.slipT = 0; r.splashT = 0;
+      r.finished = false; r.celebrate = false; r.state = 'idle'; r.stateT = 0;
+      r.phase = Math.random() * 6;
+      r.pace = occ.kind === 'viewer' ? 0.8 + (hashName(occ.name) % 26) / 100 : 0.78 + Math.random() * 0.26;
+      if (mercySlot === r) mercySlot = null; // a seat change consumes any mercy pass
+      r.tagEl.querySelector('.nm').textContent = occ.name;
+      r.tagEl.classList.toggle('viewer', occ.kind === 'viewer');
+      r.tagEl.style.setProperty('--c', occ.colorCss);
+      r.rowEl.querySelector('.hb-name').textContent = occ.name;
+      r.rowEl.classList.toggle('viewer', occ.kind === 'viewer');
+    }
+    function usedDemos() { const u = new Set(); racers.forEach(r => { if (r.occ && r.occ.kind === 'demo') u.add(r.occ.demo); }); return u; }
+    function preferredDemo(slotIdx) {
+      const used = usedDemos();
+      if (!used.has(slotIdx)) return slotIdx;
+      for (let i = 0; i < RACERS.length; i++) if (!used.has(i)) return i;
+      return slotIdx;
+    }
+    function slotOfViewer(name) { return racers.find(r => r.occ && r.occ.kind === 'viewer' && r.occ.name === name) || null; }
+    function announce(msg, secs, force) {
+      if (!force && clockSec < announceUntil) return; // low-priority lines yield
+      announceMsg = msg; announceUntil = clockSec + (secs || 3);
+    }
+    function enqueueViewer(name) {
+      if (!name || slotOfViewer(name) || queue.some(q => q.name === name)) return false;
+      queue.push({ name, design: makeViewerDesign(name), colorCss: viewerColorCss(name), tagEl: null, lag: null, phaseOff: Math.random() * 3, tagX: 0, tagY: 0 });
+      syncQueueTags();
+      announce('🙋 ' + name + ' တန်းစီဝင်ပြီ!', 2.5, false);
+      sfx.pop();
+      return true;
+    }
+    function syncQueueTags() {
+      queue.forEach((q, i) => {
+        if (i < QUEUE_MAX_SHOW) {
+          if (!q.tagEl) {
+            const el = document.createElement('div');
+            el.className = 'queue-tag'; el.textContent = q.name;
+            labelLayer.appendChild(el); q.tagEl = el;
+          }
+        } else if (q.tagEl) { q.tagEl.remove(); q.tagEl = null; }
       });
+      [...labelLayer.querySelectorAll('.queue-tag')].forEach(el => {
+        if (!queue.some(q => q.tagEl === el)) el.remove(); // orphan (swapped in)
+      });
+      const extra = queue.length - QUEUE_MAX_SHOW;
+      if (extra > 0) {
+        queueMoreEl.style.display = 'block';
+        queueMoreEl.textContent = '+' + extra + ' စောင့်နေ';
+        queueMoreEl.style.left = (806 / SW * 100) + '%';
+        queueMoreEl.style.top = (1050 / SH * 100) + '%';
+      } else queueMoreEl.style.display = 'none';
+    }
+    function fillPole(r) {
+      if (queue.length) {
+        const q = queue.shift();
+        setOccupant(r, { kind: 'viewer', name: q.name, design: q.design, colorCss: q.colorCss });
+        syncQueueTags();
+        announce('🧗 ' + q.name + ' တက်ပြီ!', 3, true);
+        spawnSplash(POLE_X[r.idx] + 40, GROUND_Y, 10);
+      } else {
+        setOccupant(r, demoOcc(preferredDemo(r.idx)));
+      }
+      updateHUD();
+    }
+    function endTurn(r) { if (!winner) fillPole(r); }
+    // Gift-powered = Rose turbo / Rocket window, or holding the mercy pass.
+    // Like/comment sandy boosts deliberately do NOT count (ceiling holds).
+    function isPowered(r) { return r.turboTimer > 0 || r.rocketTimer > 0 || mercySlot === r; }
+
+    function resetRound() {
+      // Viewers caught mid-climb by the reset (everyone except the winner)
+      // go back to the FRONT of the queue; the winning viewer leaves crowned.
+      const returning = [];
+      racers.forEach(r => {
+        if (r.occ && r.occ.kind === 'viewer' && r !== winner)
+          returning.push({ name: r.name, design: r.design, colorCss: r.colorCss, tagEl: null, lag: null, phaseOff: Math.random() * 3, tagX: 0, tagY: 0 });
+      });
+      if (returning.length) queue = returning.concat(queue);
       winner = null; celebrateTimer = 0; roundTime = 0;
+      mercySlot = null;
       clearTimeout(winOverlayTimer);
       overlayEl.classList.remove('show');
       bannerEl.classList.remove('show');
+      racers.forEach((r, i) => {
+        r.tagEl.classList.remove('sand', 'oil', 'rocket');
+        if (queue.length) {
+          const q = queue.shift();
+          setOccupant(r, { kind: 'viewer', name: q.name, design: q.design, colorCss: q.colorCss }, 0.5 + i * 0.3);
+        } else {
+          setOccupant(r, demoOcc(preferredDemo(i)), 0.5 + i * 0.3);
+        }
+      });
+      syncQueueTags();
+      updateHUD();
     }
 
     // ================= FX =================
@@ -1834,9 +2234,11 @@
         leaderRowsEl.appendChild(r.rowEl); // re-append in rank order
       });
       const lead = winner || sorted[0];
-      champLineEl.textContent = winner
-        ? '👑 ချန်ပီယံ — ' + winner.name
-        : '👑 ' + sorted[0].name + ' ဦးဆောင်နေ • ချန်ပီယံ — ဆုအိတ် အရင် ဆွတ်ခူးသူ';
+      champLineEl.textContent = (clockSec < announceUntil)
+        ? announceMsg
+        : (winner
+          ? '👑 ချန်ပီယံ — ' + winner.name
+          : '👑 ' + sorted[0].name + ' ဦးဆောင်နေ • ချန်ပီယံ — ဆုအိတ် အရင် ဆွတ်ခူးသူ');
       $('wc-title').textContent = winner ? 'အနိုင်ရရှိသူ' : 'ဦးဆောင်နေသူ';
       $('wc-name').textContent = lead.name;
       $('wc-pct').textContent = fmtPct(lead.height) + '%';
@@ -1851,6 +2253,8 @@
       r.height += sandy ? 0.7 : 0.5;
     }
     function applyTurbo(r, user) {
+      // a boost gift grabs a falling climber: it cancels a ceiling/oil fall
+      if (r.ceilFall || r.oilFall) { r.ceilFall = false; r.oilFall = false; if (r.state === 'slip') { r.state = 'climb'; r.stateT = 0; } }
       r.turboTimer = 4.5; r.sandyTimer = Math.max(r.sandyTimer, 4.5);
       r.vel = Math.max(r.vel, 1.9); r.height += 1.2;
       showGiftPopup('🌹', user, `${r.name} — နှင်းဆီ Turbo! 🚀`, 2600);
@@ -1858,7 +2262,8 @@
     }
     function applyOil(target, user) {
       target.oilTimer = 3.5; target.vel = -2.7; target.dazed = 1.0;
-      if (target.state === 'climb') { target.state = 'slip'; target.stateT = 0; target.slipLag = target.lag; }
+      if (mercySlot === target) mercySlot = null; // a troll fall consumes a mercy pass
+      if (target.state === 'climb') { target.state = 'slip'; target.stateT = 0; target.slipLag = target.lag; target.oilFall = true; }
       spawnSplash(POLE_X[target.idx] + 40, hipY(target.height) + 90, 22);
       showToast('🍦', 'ဆီလောင်း Troll!', `${user} က လောင်း — ${target.name} ချော်ကျ! 😂`);
       showGiftPopup('🍦', user, `${target.name} — ရေခဲမုန့် ဆီချော်! 🧴`, 2600);
@@ -1868,6 +2273,7 @@
       const top3 = sortedRacers().slice(0, 3);
       const target = top3[Math.floor(Math.random() * top3.length)];
       target.vel = -1.7; target.dazed = 1.0;
+      if (mercySlot === target) mercySlot = null; // a troll fall consumes a mercy pass
       if (target.state === 'climb') { target.state = 'slip'; target.stateT = 0; target.slipLag = target.lag; }
       spawnSplash(POLE_X[target.idx] + 40, hipY(target.height) + 60, 26);
       showToast('💦', 'ရေပက် Troll!', `${user} က ပက် — ${target.name} ရေစို! 😆`);
@@ -1876,48 +2282,81 @@
       return target;
     }
     function applyRocket(r, user) {
+      if (r.ceilFall || r.oilFall) { r.ceilFall = false; r.oilFall = false; if (r.state === 'slip') { r.state = 'climb'; r.stateT = 0; } }
       r.rocketTimer = 4.5; r.turboTimer = Math.max(r.turboTimer, 4.5); r.sandyTimer = Math.max(r.sandyTimer, 4.5);
       r.vel = Math.max(r.vel, 3.1); r.height += 2.9;
       spawnConfetti(POLE_X[r.idx] + 40, hipY(r.height), 26);
       showGiftPopup('🚀', user, `${r.name} — ဒုံးပျံ ပျံတက်! 🔥`, 3000);
       sfx.rocket();
     }
-    function pickTargetRacer(user) {
-      const h = [...user].reduce((a, ch) => a + ch.charCodeAt(0), 0);
-      return racers[h % racers.length];
+    // A gift puts the GIVER on a pole: they bump a DEMO (a gift NEVER bumps
+    // a viewer climber). If the giver is already climbing, they keep their
+    // pole and the power applies in place. If every pole holds a viewer,
+    // the giver jumps to the FRONT of the waiting queue.
+    function giftSwapIn(user) {
+      const mine = slotOfViewer(user);
+      if (mine) return mine;
+      const qi = queue.findIndex(q => q.name === user);
+      if (qi >= 0) queue.splice(qi, 1);
+      const slot = racers.find(r => r.occ && r.occ.kind === 'demo');
+      if (slot) {
+        setOccupant(slot, viewerOcc(user));
+        syncQueueTags();
+        announce('🧗 ' + user + ' တက်ပြီ!', 3, true);
+        spawnSplash(POLE_X[slot.idx] + 40, GROUND_Y, 10);
+        updateHUD();
+        return slot;
+      }
+      queue.unshift({ name: user, design: makeViewerDesign(user), colorCss: viewerColorCss(user), tagEl: null, lag: null, phaseOff: Math.random() * 3, tagX: 0, tagY: 0 });
+      syncQueueTags();
+      announce('🎁 ' + user + ' တန်းစီ ရှေ့ဆုံး ရောက်ပြီ!', 3, true);
+      return null;
     }
     function handleEvent(ev) {
       if (!ev || !ev.type) return;
+      musicStart();   // first LIVE event also unlocks the music (autoplay-safe)
       const user = ev.user || ev.username || 'Viewer';
       const text = (ev.text || '').trim();
       viewerCount += Math.floor(Math.random() * 3);
       updateCrowd();
       if (ev.type === 'like') {
-        boostRacer(leader(), user, false);
+        // Likes cheer the highest VIEWER climber; if none is up, the leader.
+        // (Sandy boosts help lower down but never break the greased ceiling.)
+        const viewersUp = racers.filter(r => r.occ && r.occ.kind === 'viewer');
+        const target = viewersUp.length ? viewersUp.sort((a, b) => b.height - a.height)[0] : leader();
+        boostRacer(target, user, false);
         sfx.boost();
         return;
       }
       if (ev.type === 'comment') {
-        // Join votes (1-5) still boost their racer -- silently: in a real LIVE
-        // the comments live in TikTok itself, nothing is rendered on stage.
-        const m = text.match(/^[1-5]$/);
-        if (m) {
-          boostRacer(racers[parseInt(m[0], 10) - 1], user, true);
-          sfx.boost();
-        }
+        // JOIN: any comment from a new name (တက် / join / anything) puts the
+        // viewer in the waiting queue at the pole bases. Nothing else renders
+        // on stage — in a real LIVE the comments live in TikTok itself.
+        enqueueViewer(user);
+        speakComment(user, text);   // spoken reader (LIVE only; silent in attract mode)
         return;
       }
       if (ev.type === 'gift') {
+        giftClock = 0; mercySlot = null; // any real gift restarts the mercy clock
+        speakGift(user, ev.gift || ev.giftName || '');   // spoken reader: front priority
         const gift = (ev.gift || ev.giftName || '').toLowerCase();
-        if (gift.includes('rose')) { applyTurbo(pickTargetRacer(user), user); return; }
-        if (gift.includes('ice') || gift.includes('cream')) { applyOil(leader(), user); return; }
-        if (gift.includes('donut') || gift.includes('doughnut') || gift.includes('water')) { applySplashTroll(user); return; }
-        if (gift.includes('rocket')) { applyRocket(pickTargetRacer(user), user); return; }
-        if (gift.includes('gg') || gift.includes('galaxy') || gift.includes('lion') || gift.includes('whale')) { applyRocket(pickTargetRacer(user), user); return; }
-        const r = pickTargetRacer(user);
-        boostRacer(r, user, true);
-        showGiftPopup('🎁', user, `${r.name} — လက်ဆောင် အားတက်!`, 2000);
-        sfx.boost();
+        if (gift.includes('rose')) {
+          const slot = giftSwapIn(user);
+          if (slot) applyTurbo(slot, user);
+          else showGiftPopup('🌹', user, 'တန်းစီ ရှေ့ဆုံး — အလှည့်ရောက်ရင် Turbo! 🚀', 2600);
+          return;
+        }
+        if (gift.includes('ice') || gift.includes('cream')) { applyOil(leader(), user); giftSwapIn(user); return; }
+        if (gift.includes('donut') || gift.includes('doughnut') || gift.includes('water')) { applySplashTroll(user); giftSwapIn(user); return; }
+        if (gift.includes('rocket') || gift.includes('gg') || gift.includes('galaxy') || gift.includes('lion') || gift.includes('whale')) {
+          const slot = giftSwapIn(user);
+          if (slot) applyRocket(slot, user);
+          else showGiftPopup('🚀', user, 'တန်းစီ ရှေ့ဆုံး — အလှည့်ရောက်ရင် ဒုံးပျံ! 🔥', 2600);
+          return;
+        }
+        const slot = giftSwapIn(user);
+        if (slot) { boostRacer(slot, user, true); showGiftPopup('🎁', user, `${slot.name} — လက်ဆောင် အားတက်!`, 2000); sfx.boost(); }
+        else showGiftPopup('🎁', user, 'တန်းစီ ရှေ့ဆုံး ရောက်ပြီ!', 2000);
       }
     }
     // Public LIVE-wiring interface (same shape as the other games)
@@ -2049,6 +2488,301 @@
       state() { return { connected: liveConnected, wanted: liveWanted }; }
     };
 
+    // ================= Voice announcement (entry + every 30 min) =================
+    // One pre-generated Gemini TTS clip (announce.mp3, Charon voice):
+    // «ဆီတိုင် တက်ပြီး အနိုင်ယူ၊ ဆုလက်ဆောင် နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွား လိုက်ပါ!»
+    // Plays once on game entry — right after the first interaction that
+    // starts the music engine — and then every ANNOUNCE_SECS (30 min).
+    // The music ducks under it. The 🔊 toggle / ?mute=1 suppress it
+    // entirely; a winner moment defers it until the card closes; if the
+    // tab is hidden when it falls due it waits for the next visibility
+    // return instead of stacking.
+    const announceEl = $('announce-audio');
+    let announcePlaying = false, announcePlays = 0, announceAttempts = 0;
+    let announceEntryDone = false, announcePending = false, announceClock = 0;
+    function winnerBusy() { return !!winner || overlayEl.classList.contains('show'); }
+    function playAnnouncement() {
+      if (!soundEnabled || musicMuted) return false;              // muted = no announcement
+      if (announcePlaying || !announceEl) return false;
+      if (winnerBusy()) { announcePending = true; return false; } // the winner moment comes first
+      announceAttempts++;
+      speakReaderStopCurrent();                                   // the spoken reader yields
+      announcePlaying = true; announcePending = false;
+      const dur = (announceEl.duration && isFinite(announceEl.duration)) ? announceEl.duration : 5;
+      musicDuck(dur + 0.4);
+      try { announceEl.currentTime = 0; } catch (e) { /* guarded */ }
+      const clear = () => { announcePlaying = false; };
+      announceEl.onended = clear;
+      announceEl.onerror = clear;
+      let pr = null;
+      try { pr = announceEl.play(); } catch (e) { clear(); return false; }
+      if (pr && pr.then) pr.then(() => { announcePlays++; announceClock = 0; }).catch(() => { clear(); announcePending = true; });
+      else { announcePlays++; announceClock = 0; }
+      return true;
+    }
+    function entryAnnounce() {
+      if (announceEntryDone) return;
+      announceEntryDone = true;
+      playAnnouncement();
+    }
+    // The music starters were registered earlier in this script, so the
+    // engine is already starting when these fire; the announcement rides
+    // right behind it. The music dot itself is skipped (its tap means
+    // "toggle", not "enter").
+    window.addEventListener('pointerdown', e => {
+      if (e.target && e.target.id === 'music-chip') return;
+      entryAnnounce();
+    }, { capture: true });
+    window.addEventListener('keydown', entryAnnounce);
+    // 1s ticker: the 30-min cadence plus deferred retries (winner/hidden).
+    setInterval(() => {
+      announceClock += 1;
+      if (announcePending) {
+        if (!soundEnabled || musicMuted) announcePending = false;   // consumed while muted
+        else if (!document.hidden) playAnnouncement();
+      } else if (announceEntryDone && !announcePlaying && announceClock >= ANNOUNCE_SECS) {
+        if (document.hidden) announcePending = true;
+        else if (!playAnnouncement()) {
+          if (!soundEnabled || musicMuted) announceClock = 0;       // muted at due time: skip this cycle
+          else announcePending = true;                              // winner busy: the pending branch retries
+        }
+      }
+    }, 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && announcePending) playAnnouncement();
+    });
+
+    // ================= Spoken event reader (LIVE gifts + comments) =================
+    // Thiha voice via the TTS server's /api/live/speak (engine "edge"),
+    // mirroring the battle game's SpeakReader and the hub keep-up rules:
+    // gift lines take FRONT priority, at most 2 comments wait (a newer
+    // one replaces the oldest), emoji-only / digit-only / exact-repeat
+    // (<45s) comments are skipped, anything that waited >25s unread is
+    // dropped, and the next item's audio is prefetched while the
+    // current one plays. ACTIVE ONLY in LIVE (relay connected or
+    // ?live=1) — attract/demo mode stays silent. The reader yields to
+    // the voice announcement and to winner moments. The speak CODE is
+    // the user's own secret: it lives ONLY in this device's
+    // localStorage (mls_pole_speak_code) and is sent ONLY to the speak
+    // endpoint — never hardcoded, never anywhere else. Failures are
+    // quiet: one status line in the LIVE panel, retries blocked 30s.
+    const SPEAK_URL = 'https://burmese-voice-tts.onrender.com/api/live/speak';
+    const SPEAK_CODE_KEY = 'mls_pole_speak_code';
+    const SPEAK_FAIL_BLOCK_MS = 30000, SPEAK_PREP_SETTLE_MS = 600;
+    const MY_DIGIT_WORDS = ['သုည', 'တစ်', 'နှစ်', 'သုံး', 'လေး', 'ငါး', 'ခြောက်', 'ခုနစ်', 'ရှစ်', 'ကိုး'];
+    function numToMy(n) {
+      n = Math.floor(Math.abs(n));
+      if (n < 10) return MY_DIGIT_WORDS[n];
+      if (n < 100) { const t = Math.floor(n / 10), o = n % 10; return MY_DIGIT_WORDS[t] + 'ဆယ်' + (o ? MY_DIGIT_WORDS[o] : ''); }
+      if (n < 1000) { const h = Math.floor(n / 100), r = n % 100; return MY_DIGIT_WORDS[h] + 'ရာ' + (r ? numToMy(r) : ''); }
+      return String(n).split('').map(d => MY_DIGIT_WORDS[+d]).join(' ');
+    }
+    function digitsToMy(s) {
+      const norm = String(s).replace(/[၀-၉]/g, d => '၀၁၂၃၄၅၆၇၈၉'.indexOf(d));
+      return norm.replace(/\d+/g, m => numToMy(parseInt(m, 10)));
+    }
+    // Same speakability rule as the hub/battle reader: emoji/symbol-only,
+    // digit-only and near-empty comments are never read aloud.
+    function speakableComment(t) {
+      const readable = String(t || '').replace(/[^\p{L}\p{N}]/gu, '');
+      if (readable.length < 3) return false;
+      if (/^[\d၀-၉]+$/.test(readable)) return false;
+      return true;
+    }
+    // The game's Burmese gift names for the spoken gift line; unlisted
+    // gifts are spoken by their display name.
+    function giftSpeakName(raw) {
+      const g = String(raw || '').toLowerCase();
+      if (g.includes('rose')) return 'နှင်းဆီ';
+      if (g.includes('ice') || g.includes('cream')) return 'ရေခဲမုန့်';
+      if (g.includes('donut') || g.includes('doughnut')) return 'ဒိုးနပ်';
+      if (g.includes('rocket')) return 'ဒုံးပျံ';
+      return String(raw || 'Gift');
+    }
+    const speakLog = [];   // QA record of speak requests (text + engine only — never the code)
+    const speakReader = {
+      on: false, playing: false,
+      queue: [], giftQueue: [],          // [{ text, at }] — comments cap 2 waiting, gifts cap 3
+      seen: new Map(),                   // spoken text -> last enqueue time (repeat guard)
+      prep: null, prepTimer: null,       // prefetched { text, promise }
+      retryTimer: null, guardTimer: null,
+      _audio: null, _blockedUntil: 0, _failNoted: false,
+      onStatus: function () {},
+      code() { try { return (localStorage.getItem(SPEAK_CODE_KEY) || '').trim(); } catch (e) { return ''; } },
+      get blocked() { return Date.now() < this._blockedUntil; },
+      active() { return this.on && soundEnabled && (isLiveMode || liveConnected) && !!this.code(); },
+      setOn(on) {
+        this.on = !!on;
+        if (!this.on) {
+          this.queue.length = 0; this.giftQueue.length = 0; this.prep = null;
+          clearTimeout(this.prepTimer); clearTimeout(this.retryTimer);
+          this.stopCurrent();
+        }
+      },
+      stopCurrent() {
+        if (this._audio) {
+          const au = this._audio; this._audio = null;
+          try { au.onended = au.onerror = null; au.pause(); au.src = ''; } catch (e) { /* guarded */ }
+        }
+        if (this.playing) { this.playing = false; this._next(); }
+      },
+      _say(text) {
+        if (!this.on) return;
+        text = (text || '').trim();
+        if (!text) return;
+        const now = Date.now();
+        if (this.seen.get(text) && now - this.seen.get(text) < 45000) return;   // exact repeat <45s: read once
+        this.seen.set(text, now);
+        if (this.seen.size > 80) this.seen.clear();
+        // keep at most 2 waiting — a newer comment replaces the OLDEST one
+        while (this.queue.length >= 2) {
+          const drop = this.queue.shift();
+          if (this.prep && this.prep.text === drop.text) this.prep = null;
+        }
+        this.queue.push({ text, at: now });
+        this._next();
+        this._schedulePrep();
+      },
+      _fetchBlob(text) {
+        speakLog.push({ text, engine: 'edge', at: Date.now() });
+        return fetch(SPEAK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: this.code(), text, engine: 'edge' })
+        }).then(r => { if (!r.ok) throw new Error('speak ' + r.status); return r.blob(); });
+      },
+      _head() { return this.giftQueue[0] || this.queue[0] || null; },
+      // Prefetch the queue head's audio while the current item plays.
+      // The settle delay matters: in a burst the head keeps being
+      // replaced — fetching immediately would burn a request on every
+      // replaced comment. Only a head that survives the settle window
+      // is fetched.
+      _schedulePrep() {
+        clearTimeout(this.prepTimer);
+        if (!this.on || !this.playing || this.prep || !this._head() || this.blocked) return;
+        const headText = this._head().text;
+        this.prepTimer = setTimeout(() => {
+          if (!this.on || this.prep || !this._head() || this.blocked) return;
+          if (this._head().text !== headText) { this._schedulePrep(); return; }
+          const p = this._fetchBlob(headText);
+          p.catch(err => this._noteFail(err));
+          this.prep = { text: headText, promise: p };
+        }, SPEAK_PREP_SETTLE_MS);
+      },
+      _noteFail(err) {
+        this._blockedUntil = Date.now() + SPEAK_FAIL_BLOCK_MS;
+        if (!this._failNoted) {
+          this._failNoted = true;
+          const msg = err && /speak 4/.test(String(err.message || ''))
+            ? '⚠️ Speak code မှားနေပါတယ် — code ပြန်စစ်ပြီး ပြန်ဖွင့်ပါ'
+            : '⚠️ အသံဖတ် server နဲ့ ချိတ်မရပါ — ခဏနေမှ ပြန်ဖတ်ပါမယ်';
+          try { this.onStatus(msg); } catch (e) { /* guarded */ }
+        }
+      },
+      _next() {
+        if (this.playing || !this.on) return;
+        // items that waited too long are old news — drop, don't read late
+        for (const q of [this.giftQueue, this.queue]) {
+          while (q.length && Date.now() - q[0].at > 25000) {
+            const stale = q.shift();
+            if (this.prep && this.prep.text === stale.text) this.prep = null;
+          }
+        }
+        if (!this._head()) return;
+        if (!this.active()) return;                        // not LIVE (or code removed): stay silent
+        if (announcePlaying || winnerBusy()) {             // yield: announcement / winner first
+          clearTimeout(this.retryTimer);
+          this.retryTimer = setTimeout(() => this._next(), 800);
+          return;
+        }
+        if (this.blocked) { this.queue.length = 0; this.giftQueue.length = 0; return; }  // fail quietly, no spam
+        const item = this.giftQueue.length ? this.giftQueue.shift() : this.queue.shift();
+        const text = item.text;
+        this.playing = true;
+        const done = () => {
+          this.playing = false; this._audio = null;
+          clearInterval(this.guardTimer);
+          this._next();
+        };
+        // yield guard: if the announcement starts or a winner moment
+        // lands mid-line, the current line is dropped, never overlapped
+        clearInterval(this.guardTimer);
+        this.guardTimer = setInterval(() => {
+          if (!this.playing) { clearInterval(this.guardTimer); return; }
+          if (announcePlaying || winnerBusy()) this.stopCurrent();
+        }, 250);
+        let p;
+        if (this.prep && this.prep.text === text) { p = this.prep.promise; this.prep = null; }
+        else p = this._fetchBlob(text);
+        p.then(blob => {
+          if (!this.on) { done(); return; }
+          this._failNoted = false;
+          try { this.onStatus(''); } catch (e) { /* guarded */ }
+          const url = URL.createObjectURL(blob);
+          const au = new Audio(url);
+          this._audio = au;
+          au.onended = () => { URL.revokeObjectURL(url); done(); };
+          au.onerror = () => { URL.revokeObjectURL(url); done(); };
+          const pr = au.play();
+          if (pr && pr.catch) pr.catch(() => { URL.revokeObjectURL(url); done(); });
+        }).catch(err => { this._noteFail(err); done(); });
+        this._schedulePrep();
+      }
+    };
+    function speakReaderStopCurrent() { speakReader.stopCurrent(); }
+    // Entry points called from handleEvent (real LIVE events only reach
+    // the queues — the active() gate keeps attract/demo mode silent).
+    function speakComment(name, text) {
+      if (!speakReader.active()) return;
+      try {
+        const t = String(text || '').trim();
+        if (!speakableComment(t)) return;
+        const nm = String(name || 'Viewer').slice(0, 40);
+        speakReader._say(nm + ' — ' + digitsToMy(t.slice(0, 80)));
+      } catch (e) { /* a bad comment must never break dispatch */ }
+    }
+    function speakGift(name, rawGift) {
+      if (!speakReader.active()) return;
+      try {
+        const nm = String(name || 'Viewer').slice(0, 40);
+        const text = nm + ' က ' + giftSpeakName(rawGift) + ' ပေးတယ်';
+        // at most 3 announcements waiting — a gift storm drops its oldest
+        while (speakReader.giftQueue.length >= 3) speakReader.giftQueue.shift();
+        speakReader.giftQueue.push({ text, at: Date.now() });
+        speakReader._next();
+        speakReader._schedulePrep();
+      } catch (e) { /* an announcement must never break dispatch */ }
+    }
+    // ---- LIVE-panel UI: speak-code field + reader toggle + status ----
+    (function wireSpeakPanel() {
+      const input = $('speak-code'), btn = $('btn-speak'), hint = $('speak-hint'), status = $('speak-status');
+      if (!input || !btn) return;
+      try { const saved = localStorage.getItem(SPEAK_CODE_KEY); if (saved) input.value = saved; } catch (e) { /* guarded */ }
+      const save = () => { try { localStorage.setItem(SPEAK_CODE_KEY, input.value.trim()); } catch (e) { /* guarded */ } };
+      input.addEventListener('input', save);
+      input.addEventListener('change', save);
+      const paint = () => {
+        btn.textContent = speakReader.on ? '🔊 Comment/Gift ဖတ်ပြတာ: ဖွင့်' : '🔊 Comment/Gift ဖတ်ပြတာ: ပိတ်';
+        btn.classList.toggle('on', speakReader.on);
+      };
+      speakReader.onStatus = t => { if (status) status.textContent = t || ''; };
+      btn.addEventListener('click', () => {
+        save();
+        if (!speakReader.on && !input.value.trim()) {
+          if (hint) hint.hidden = false;
+          input.focus();
+          return;
+        }
+        if (hint) hint.hidden = true;
+        if (status) status.textContent = '';
+        speakReader.setOn(!speakReader.on);
+        paint();
+      });
+      // Default ON when a speak code is already saved on this device.
+      if (input.value.trim()) speakReader.setOn(true);
+      paint();
+    })();
+
     // ================= Race update =================
     function updateRacer(r, dt) {
       r.stateT += dt;
@@ -2058,7 +2792,35 @@
       if (r.dazed > 0) r.dazed = Math.max(0, r.dazed - dt * 0.8);
       if (r.oilTimer > 0) {
         r.oilTimer -= dt;
-        if (r.oilTimer <= 0 && r.state === 'slip') { r.state = 'climb'; r.stateT = 0; }
+        if (r.oilTimer <= 0 && r.state === 'slip' && !r.oilFall && !r.ceilFall) { r.state = 'climb'; r.stateT = 0; }
+      }
+      // ---- falls: ceiling slip + oil slide go ALL the way back to the base.
+      // Reaching the base ends the turn (viewer leaves / demo seat refills).
+      if (r.ceilFall || r.oilFall) {
+        const fdt = dt * PACE_MUL;
+        r.vel = clamp(r.vel - 9 * fdt, -4.2, 3.5);
+        r.height = clamp(r.height + r.vel * fdt, 0, POLE_HEIGHT);
+        if (r.state !== 'slip' && r.state !== 'win') { r.state = 'slip'; r.stateT = 0; }
+        if (r.height <= 0.05) {
+          r.height = 0; r.ceilFall = false; r.oilFall = false; r.dazed = Math.max(r.dazed, 0.7);
+          endTurn(r);
+        }
+        return;
+      }
+      // ---- greased-top ceiling: entering the zone WITHOUT an active gift
+      // effect (or mercy pass) = slide all the way back down. Likes/comment
+      // boosts never break this ceiling — gifts are the only way to win.
+      if (!winner && r.state === 'climb' && r.height >= SLIP_ZONE && !isPowered(r)) {
+        r.ceilFall = true; r.state = 'slip'; r.stateT = 0; r.slipLag = r.lag; r.dazed = Math.max(r.dazed, 0.6);
+        spawnSplash(POLE_X[r.idx] + 40, hipY(r.height) + 60, 16);
+        if (r.occ && r.occ.kind === 'viewer') {
+          showToast('🛢️', 'ချောဆီ ဇုန်!', `${r.name} ထိပ်နားမှာ ချော်ကျပြီ! 😂`);
+          announce('🛢️ ' + r.name + ' ထိပ်နား ချော်ကျ!', 2.5, true);
+        } else {
+          announce('🛢️ ' + r.name + ' ထိပ်နား ချော်ကျ!', 2, false);
+        }
+        sfx.slip();
+        return;
       }
       const pdt = dt * PACE_MUL; // race clock: motion + pulse integrate on pdt, effect timers stay real-time
       const ratio = r.height / POLE_HEIGHT;
@@ -2088,15 +2850,19 @@
         r.height += Math.max(0, r.vel) * pulse * pdt * 0.55;
         r.height = clamp(r.height, 0, POLE_HEIGHT);
       }
-      // win check
-      if (!winner && r.height >= POLE_HEIGHT - 0.5) {
+      // win check — gated by the greased ceiling: only a gift-powered (or
+      // mercy-pass) climber can actually top out
+      if (!winner && r.height >= POLE_HEIGHT - 0.5 && isPowered(r)) {
         winner = r; r.finished = true; r.finishTime = roundTime; r.wins++;
         r.state = 'win'; r.stateT = 0; r.winT = 0; r.celebrate = true;
         hallOfFame.push(r.name);
         celebrateTimer = 4.2; // 1.2s win-take grab first, then the winner card holds exactly 3s
-        const fortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+        const fortune = pickFortune();
         $('winner-name').textContent = r.name;
-        $('winner-fortune').textContent = fortune;
+        const fortuneEl = $('winner-fortune');
+        fortuneEl.textContent = fortune;
+        fortuneEl.classList.toggle('long', fortune.length > 55);
+        if (mercySlot === r) { mercySlot = null; giftClock = 0; } // mercy win: the 30-min clock restarts
         // the win take's bag-grab + sit plays first; frame() shows the winner
         // card when celebrateTimer crosses 3.0 (game clock, exact on any device)
         clearTimeout(winOverlayTimer);
@@ -2188,6 +2954,32 @@
       r.lagN = r.lag; r.lag = P;
     }
 
+    // Waiting viewers stand at the pole bases as mini puppets in the idle
+    // take (small, on the ground strip — never over the poles/climbers).
+    function drawQueue(Tnow) {
+      const n = Math.min(queue.length, QUEUE_MAX_SHOW);
+      for (let i = 0; i < n; i++) {
+        const q = queue[i];
+        const { pts, vis } = sampleTake(TAKES.idle, Tnow * 0.9 + q.phaseOff, true);
+        const P = framePoints(pts, vis);
+        const s = S * 0.55 * q.design.h;
+        const R = { design: q.design, s, ax: QUEUE_X[i], ay: (GROUND_Y + 16) - META.hipToFoot * s, dazed: 0 };
+        drawPuppetFar(ctx, P, R);
+        drawPuppetNear(ctx, P, q.lag, R, Tnow);
+        q.lag = P;
+        q.tagX = QUEUE_X[i] + P.nose[0] * s;
+        q.tagY = R.ay + P.nose[1] * s - 14;
+      }
+    }
+    function updateQueueTags() {
+      queue.forEach((q, i) => {
+        if (!q.tagEl) return;
+        const tx = clamp(q.tagX || QUEUE_X[i], 54, SW - 54); // keep wide name tags on-stage
+        q.tagEl.style.left = (tx / SW * 100) + '%';
+        q.tagEl.style.top = ((q.tagY || (GROUND_Y - 170)) / SH * 100) + '%';
+      });
+    }
+
     function updateTag(r) {
       const x = r.tagX !== undefined ? r.tagX : POLE_X[r.idx];
       const y = r.tagY !== undefined ? r.tagY : hipY(r.height) - 100;
@@ -2211,7 +3003,16 @@
         lastTs = ts;
       }
       if (dt > 0) {
-        roundTime += dt;
+        roundTime += dt; clockSec += dt; giftClock += dt;
+        // Mercy winner: MERCY_SECS (30 min) with ZERO gifts grants the
+        // current leader ONE ceiling pass — until they top out, get trolled,
+        // or 2 minutes elapse. No visible timer (clean stage).
+        if (!mercySlot && !winner && giftClock >= MERCY_SECS) {
+          mercySlot = leader(); mercyUntil = clockSec + 120; giftClock = 0;
+          announce('🍀 ကံထူး အခွင့်အရေး! ' + mercySlot.name + ' ထိပ်ဆုံးထိ တက်နိုင်ပြီ!', 5, true);
+          sfx.pop();
+        }
+        if (mercySlot && clockSec > mercyUntil) mercySlot = null;
         racers.forEach(r => updateRacer(r, dt));
         if (winner) {
           celebrateTimer -= dt;
@@ -2242,8 +3043,10 @@
         }
       });
       racers.forEach((r, i) => finishNearPass(r, infos[i], Tnow));
+      drawQueue(Tnow);
       drawFX(dt > 0 ? dt : 0.016);
       racers.forEach(updateTag);
+      updateQueueTags();
     }
     requestAnimationFrame(frame);
 
@@ -2276,13 +3079,55 @@
         racers.forEach(r => { if (r !== racers[i]) r.height = Math.min(r.height, 8); });
         racers[i].height = POLE_HEIGHT - 0.4; racers[i].vel = 1.5;
       },
+      join(name) { handleEvent({ type: 'comment', user: name, text: 'တက်မယ်' }); },
+      gift(name, g) { handleEvent({ type: 'gift', user: name, gift: g }); },
+      forceSlip(i) { const r = racers[i]; r.oilTimer = 3.5; r.vel = -2.7; r.dazed = 1; if (r.state === 'climb' || r.state === 'idle') { r.state = 'slip'; r.stateT = 0; r.slipLag = r.lag; r.oilFall = true; } },
+      power(i) { const r = racers[i]; r.ceilFall = false; r.oilFall = false; if (r.state === 'slip') { r.state = 'climb'; r.stateT = 0; } r.turboTimer = 8; r.rocketTimer = 8; },
+      powerWin(i) { const r = racers[i]; r.ceilFall = false; r.oilFall = false; r.turboTimer = 8; r.rocketTimer = 8; r.height = POLE_HEIGHT - 0.4; r.vel = 1.5; if (r.state === 'idle' || r.state === 'slip') { r.state = 'climb'; r.stateT = 0; } },
       popup() { showGiftPopup('🌹', 'QA Tester', 'Ko Ko — နှင်းဆီ Turbo! 🚀', 60000); },
+      music() {
+        return {
+          started: musicStarted, muted: musicMuted,
+          ctx: audioCtx ? audioCtx.state : null,
+          gain: musicGain ? +musicGain.gain.value.toFixed(3) : null,
+          icon: (document.getElementById('music-chip') || {}).textContent || null
+        };
+      },
+      musicStart() { musicStart(); },
+      announce() {
+        return {
+          playing: announcePlaying, plays: announcePlays, attempts: announceAttempts,
+          entryDone: announceEntryDone, pending: announcePending, secs: ANNOUNCE_SECS,
+          elPaused: announceEl ? announceEl.paused : null,
+          elTime: announceEl ? +announceEl.currentTime.toFixed(2) : null
+        };
+      },
+      forceAnnounce() { return playAnnouncement(); },
+      speak() {
+        return {
+          on: speakReader.on, active: speakReader.active(), playing: speakReader.playing,
+          queue: speakReader.queue.map(q => q.text),
+          giftQueue: speakReader.giftQueue.map(q => q.text),
+          requests: speakLog.map(r => ({ text: r.text, engine: r.engine })),
+          codeSet: !!speakReader.code()
+        };
+      },
+      speakToggle(onOff) {
+        const btn = $('btn-speak');
+        if (typeof onOff === 'boolean' && speakReader.on !== onOff && btn) btn.click();
+        return speakReader.on;
+      },
       state() {
         return {
           heights: racers.map(r => +r.height.toFixed(2)),
           states: racers.map(r => r.state),
           winner: winner ? winner.name : null,
           turbo: racers.map(r => +r.turboTimer.toFixed(2)),
+          queue: queue.map(q => q.name),
+          occupants: racers.map(r => r.occ ? (r.occ.kind === 'viewer' ? 'V:' + r.name : 'D:' + r.name) : r.name),
+          mercy: mercySlot ? mercySlot.name : null,
+          giftClock: +giftClock.toFixed(1),
+          powered: racers.map(r => isPowered(r)),
           liveConnected,
           poses: { climb: TAKES.climb.frames.length, idle: TAKES.idle.frames.length, win: TAKES.win.frames.length }
         };

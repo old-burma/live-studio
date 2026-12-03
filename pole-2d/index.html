@@ -22,38 +22,40 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
     body {
       background: radial-gradient(circle at 20% 20%, #1d1832, #07060e 70%);
       color: #f4f6fb;
       font-family: 'Noto Sans Myanmar', 'Outfit', sans-serif;
-      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 20px;
-      padding: 14px;
     }
 
     body.live-mode { padding: 0; gap: 0; }
 
+    /* The stage is authored once at a fixed 900x1400 and uniformly scaled to
+       fit the screen by fitStage() -- every overlay inside scales with it, so
+       nothing can overflow or balloon at any viewport size. */
+    #stage-fit { position: relative; flex-shrink: 0; }
+
     #stage-wrap {
-      position: relative;
-      height: min(calc(100dvh - 28px), calc((100vw - 28px) * 1400 / 900));
-      aspect-ratio: 900 / 1400;
-      max-width: 100vw;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 900px;
+      height: 1400px;
+      transform-origin: top left;
       border-radius: 22px;
       overflow: hidden;
       box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
       background: #0b0e18;
-      flex-shrink: 0;
     }
 
-    body.live-mode #stage-wrap {
-      height: min(100dvh, calc(100vw * 1400 / 900));
-      border-radius: 0;
-      box-shadow: none;
-    }
+    body.live-mode #stage-wrap { border-radius: 0; box-shadow: none; }
 
     #game-canvas { width: 100%; height: 100%; display: block; }
 
@@ -388,92 +390,6 @@
       text-shadow: 0 0 12px rgba(255, 46, 170, 0.8);
     }
 
-    /* Comment feed (left-bottom) */
-    #comment-feed {
-      position: absolute;
-      left: 12px;
-      bottom: 74px;
-      width: 252px;
-      z-index: 10;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .cf-row { display: flex; align-items: center; gap: 8px; animation: cfIn 0.3s ease; }
-    @keyframes cfIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-    .cf-ava {
-      width: 30px; height: 30px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Outfit', sans-serif;
-      font-weight: 800;
-      font-size: 13px;
-      color: #fff;
-      border: 1.5px solid rgba(255,255,255,0.55);
-      box-shadow: 0 3px 8px rgba(0,0,0,0.55);
-      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
-    }
-
-    .cf-text { line-height: 1.25; min-width: 0; }
-    .cf-name { font-size: 11.5px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
-    .cf-msg {
-      font-size: 11.5px;
-      color: #fef9c3;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* LIVE comment input bar (bottom-left, decorative) */
-    #chat-bar {
-      position: absolute;
-      left: 12px;
-      bottom: 12px;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-    }
-
-    .cb-main {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      background: rgba(12, 12, 20, 0.78);
-      backdrop-filter: blur(10px);
-      border: 1.5px solid rgba(255,255,255,0.35);
-      border-radius: 999px;
-      padding: 8px 14px;
-      width: 300px;
-    }
-    .cb-main .cb-ic { font-size: 16px; }
-    .cb-main .cb-ph {
-      flex: 1;
-      font-size: 13px;
-      color: rgba(255,255,255,0.55);
-      font-family: 'Outfit', sans-serif;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .cb-gift {
-      width: 42px; height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(145deg, #ff7ad9, #e0218a);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 21px;
-      box-shadow: 0 6px 16px rgba(224, 33, 138, 0.55), inset 0 1px 0 rgba(255,255,255,0.5);
-    }
-
     /* Winner card (bottom-right) — follows the leader, locks on win */
     #winner-card {
       position: absolute;
@@ -680,235 +596,73 @@
     }
     .winner-card .w-timer { font-size: 11px; color: #94a3b8; margin-top: 12px; }
 
-    /* Streamer control panel */
-    #control-panel {
-      width: 320px;
-      max-height: calc(100vh - 28px);
-      overflow-y: auto;
-      background: var(--panel);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
-      flex-shrink: 0;
+    /* LIVE relay chip + popover (standalone: no drawer/panel dependency).
+       Lives in #stage-fit (NOT #stage-wrap) so it stays tap-sized at any
+       viewport instead of shrinking with the 900x1400 stage scale. */
+    #live-chip {
+      position: absolute;
+      right: 10px;
+      top: 46%;
+      transform: translateY(-50%);
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(245,197,66,0.7);
+      background: rgba(10,10,18,0.72);
+      backdrop-filter: blur(8px);
+      color: #fff; font-size: 21px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 30;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+      padding: 0;
     }
-
-    body.live-mode #control-panel, body.clean-view #control-panel { display: none !important; }
-
-    #panel-toggle { display: none; }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-    }
-
-    .panel-header h2 { font-size: 14px; font-weight: 800; color: var(--gold); }
-
-    .status-pill {
-      font-size: 10px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(46, 213, 115, 0.16);
-      color: var(--green);
-      border: 1px solid rgba(46, 213, 115, 0.35);
-      font-weight: 700;
-    }
-
-    .section-box {
-      background: var(--glass);
-      border: 1px solid rgba(255,255,255,0.1);
+    #live-chip.busy { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245,158,11,0.6); }
+    #live-chip.on { border-color: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,0.6); }
+    #live-pop {
+      position: absolute;
+      right: 64px;
+      top: 46%;
+      transform: translateY(-50%);
+      width: 252px;
+      max-width: calc(100% - 80px);
+      background: linear-gradient(160deg, rgba(16,12,24,0.94), rgba(42,29,8,0.94));
+      border: 1.5px solid rgba(245,197,66,0.75);
       border-radius: 14px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .section-title {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--silver);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .btn {
-      border: 1px solid rgba(255,255,255,0.16);
-      background: rgba(255,255,255,0.08);
-      color: #fff;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 8px 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
-    .btn:active { transform: translateY(0); }
-    .btn-gold { background: linear-gradient(135deg, #f5c542, #d99b16); color: #111; border-color: #fde68a; }
-    .btn-gold:hover { filter: brightness(1.08); }
-    .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); border-color: #fca5a5; }
-
-    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      color: #e2e8f0;
-    }
-
-    #ws-status { font-size: 11px; color: #94a3b8; line-height: 1.5; }
-
-    #clean-hint {
-      position: fixed;
-      bottom: 112px;
-      right: 12px;
-      background: rgba(15, 20, 32, 0.85);
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 10.5px;
+      padding: 10px 12px;
+      z-index: 31;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
       display: none;
-      cursor: pointer;
-      z-index: 40;
-      font-family: inherit;
     }
-
-    body.clean-view #clean-hint { display: block; }
-    body.live-mode #clean-hint { display: none !important; }
-
-    /* Phone layout: stage fills the screen, control panel becomes a slide-in drawer */
-    @media (max-width: 820px) {
-      body { padding: 0; gap: 0; }
-      #stage-wrap {
-        width: min(100vw, calc(100dvh * 900 / 1400));
-        height: auto;
-        max-height: none;
-        aspect-ratio: 900 / 1400;
-        border-radius: 0;
-        box-shadow: none;
-      }
-      #control-panel {
-        position: fixed;
-        top: 0;
-        right: 0;
-        width: min(86vw, 330px);
-        height: 100dvh;
-        max-height: 100dvh;
-        border-radius: 0;
-        z-index: 60;
-        transform: translateX(105%);
-        transition: transform 0.28s ease;
-      }
-      body.panel-open #control-panel { transform: none; }
-      #panel-toggle {
-        display: flex;
-        position: absolute;
-        right: 10px;
-        top: 57%;
-        z-index: 61;
-        width: 46px;
-        height: 46px;
-        border-radius: 50%;
-        border: 1px solid var(--border);
-        background: rgba(16, 20, 36, 0.85);
-        color: #fff;
-        font-size: 21px;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        backdrop-filter: blur(8px);
-      }
-      body.live-mode #panel-toggle, body.clean-view #panel-toggle { display: none !important; }
-
-      .hud-topleft { top: 8px; left: 8px; gap: 5px; }
-      .live-pill { font-size: 10.5px; padding: 3px 8px; }
-      .view-chip { font-size: 10px; padding: 3px 7px; }
-      .medal-chip { font-size: 9.5px; min-width: 94px; padding: 2px 8px 2px 3px; gap: 5px; }
-      .medal-chip .medal { font-size: 13px; }
-      .medal-chip .mc-m { font-size: 10.5px; }
-      .title-banner { top: 7px; max-width: 41%; }
-      .tb-main { padding: 4px 8px 5px; gap: 6px; border-radius: 10px; border-width: 2px; }
-      .tb-main h1 { font-size: 10.5px; white-space: normal; line-height: 1.3; }
-      .tb-main .flag { width: 22px; height: 15px; }
-      .tb-garland { font-size: 9px; bottom: -6px; }
-      .tb-ribbon { font-size: 8.5px; padding: 2px 10px; margin-top: 5px; }
-      .tb-sub { font-size: 8px; }
-      #gift-ticker { top: 11.5%; }
-      .tick-half { font-size: 11px; line-height: 1.3; padding: 1px 0; }
-      #event-banner { top: 15%; min-width: 0; max-width: 78%; padding: 6px 11px; border-radius: 11px; border-width: 1px; }
-      #event-banner .ev-title { font-size: 11px; }
-      #event-banner .ev-desc { font-size: 9.5px; }
-      #height-board { top: 8px; right: 6px; width: 80px; padding: 5px 6px; border-radius: 11px; border-width: 1px; }
-      #height-board .hb-title { font-size: 8.5px; margin-bottom: 4px; }
-      .hb-row { font-size: 8.5px; padding: 1.5px 2px; }
-      .hb-pct { font-size: 9px; }
-      #gift-popup { bottom: 128px; min-width: 0; padding: 6px 9px 6px 7px; border-radius: 12px; }
-      #gift-popup .gp-icon { font-size: 26px; }
-      #gift-popup .gp-line1 { font-size: 11px; }
-      #gift-popup .gp-line2 { font-size: 9px; }
-      #gift-popup .gp-count { font-size: 14px; }
-      #troll-toast { top: 45%; right: 8px; padding: 4px 9px 4px 6px; max-width: 150px; }
-      #troll-toast .tt-ic { font-size: 13px; }
-      #troll-toast .tt-title { font-size: 9.5px; }
-      #troll-toast .tt-desc { font-size: 8px; }
-      #comment-feed { left: 8px; bottom: 56px; width: 168px; gap: 5px; }
-      .cf-ava { width: 22px; height: 22px; font-size: 10px; }
-      .cf-name, .cf-msg { font-size: 9px; }
-      #chat-bar { left: 8px; bottom: 8px; gap: 5px; }
-      .cb-main { width: 168px; padding: 5px 9px; gap: 6px; }
-      .cb-main .cb-ic { font-size: 12px; }
-      .cb-main .cb-ph { font-size: 10px; }
-      .cb-gift { width: 30px; height: 30px; font-size: 15px; border-radius: 9px; }
-      #winner-card { right: 8px; bottom: 8px; width: 104px; padding: 5px 5px 7px; border-radius: 12px; }
-      .wc-head { font-size: 10px; }
-      .wc-face { width: 48px; height: 48px; }
-      .wc-band { top: 6px; height: 9px; }
-      .wc-initial { font-size: 19px; margin-top: 8px; }
-      .wc-crown { font-size: 13px; top: -12px; }
-      .wc-laurel { font-size: 15px; margin-top: 13px; }
-      .wc-ribbon { font-size: 9.5px; min-width: 66px; padding: 1.5px 9px; }
-      .wc-pct { font-size: 17px; }
-      .climber-tag { font-size: 8.5px; padding: 1px 5px; border-radius: 5px; }
-      .climber-tag .tag-crown { font-size: 11px; top: -11px; }
-      .hud-bottom { bottom: 66px; left: 46%; right: auto; transform: translateX(-50%); width: 190px; }
-      .guide-grid { padding: 5px 4px; gap: 4px; border-radius: 11px; border-width: 1px; }
-      .guide-item { font-size: 8px; }
-      .guide-item .ic { font-size: 14px; }
-      .guide-item strong { font-size: 8.5px; }
-      .guide-item .sub-my { font-size: 7.5px; }
-      .winner-card { width: 82%; padding: 15px 12px; border-radius: 16px; }
-      .winner-card .trophy { font-size: 34px; margin-bottom: 3px; }
-      .winner-card .w-name { font-size: 17px; }
-      .winner-card .w-fortune { font-size: 11px; padding: 8px 10px; }
-      #clean-hint { bottom: 84px; }
+    #live-pop.open { display: block; }
+    #live-pop .lp-title { font-size: 13px; font-weight: 800; color: var(--gold); display: flex; justify-content: space-between; align-items: center; }
+    #live-pop .lp-close { background: none; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; padding: 0 2px; }
+    #live-pop label { display: block; font-size: 11px; color: #cbd5e1; margin: 8px 0 4px; }
+    #live-user {
+      width: 100%; box-sizing: border-box;
+      background: rgba(0,0,0,0.45); color: #fff;
+      border: 1px solid rgba(245,197,66,0.5); border-radius: 8px;
+      font-size: 14px; padding: 7px 9px; outline: none;
     }
+    #btn-live-relay {
+      width: 100%; margin-top: 9px;
+      background: linear-gradient(160deg, #f59e0b, #d97706);
+      color: #fff; border: none; border-radius: 9px;
+      font-size: 13.5px; font-weight: 800; padding: 8px 10px; cursor: pointer;
+    }
+    #live-status-text { font-size: 11.5px; line-height: 1.45; color: #e2e8f0; margin-top: 8px; min-height: 16px; }
+    .live-dot.on { background: #22c55e; animation: none; }
+    .live-dot.busy { background: #f59e0b; }
+
   </style>
 </head>
 <body>
+  <div id="stage-fit">
   <div id="stage-wrap">
     <canvas id="game-canvas" width="900" height="1400"></canvas>
     <div id="label-layer"></div>
 
     <div class="hud-topleft">
       <div class="live-row">
-        <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+        <div class="live-pill"><span class="live-dot" id="live-dot"></span>LIVE</div>
         <div class="view-chip">👁 <span id="viewer-count">0</span></div>
       </div>
       <div class="medal-list" id="top3-bar">
@@ -959,17 +713,6 @@
       <span class="tt-body"><span class="tt-title" id="tt-title">ဆီလောင်း Troll!</span><span class="tt-desc" id="tt-desc"></span></span>
     </div>
 
-    <div id="comment-feed"></div>
-
-    <div id="chat-bar">
-      <div class="cb-main">
-        <span class="cb-ic">💬</span>
-        <span class="cb-ph">Type a message...</span>
-        <span class="cb-ic">😊</span>
-      </div>
-      <div class="cb-gift">🎁</div>
-    </div>
-
     <div class="hud-bottom">
       <div class="guide-grid">
         <div class="guide-item"><span class="ic">🌹</span><strong>Rose</strong><span class="sub-my">(နှင်းဆီ)</span></div>
@@ -1000,54 +743,20 @@
         <div class="w-label">🏆 ချန်ပီယံ — ဆုအိတ် ဆွတ်ခူးသူ!</div>
         <div class="w-name" id="winner-name">Mg Mg</div>
         <div class="w-fortune" id="winner-fortune">၂၀၂၇ မှာ အခက်အခဲတွေအားလုံးကို ကျော်ဖြတ်ပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!</div>
-        <div class="w-timer" id="winner-timer">နောက်တစ်ပွဲ စတင်ရန် 6 စက္ကန့်...</div>
+        <div class="w-timer" id="winner-timer">နောက်တစ်ပွဲ စတင်ရန် 3 စက္ကန့်...</div>
       </div>
     </div>
 
-    <button id="panel-toggle" aria-label="Control panel" onclick="document.body.classList.toggle('panel-open')">⚙️</button>
   </div>
-
-  <aside id="control-panel">
-    <div class="panel-header">
-      <h2>🎮 LIVE Studio Control</h2>
-      <span class="status-pill" id="model-badge">2D Mocap</span>
-    </div>
-
-    <div class="section-box">
-      <div class="section-title">1. TikTok LIVE Studio Link</div>
-      <button class="btn btn-gold" id="btn-copy-live">📋 Copy LIVE Link (?live=1)</button>
-      <button class="btn" id="btn-clean-view">👁️ Clean View (H)</button>
-    </div>
-
-    <div class="section-box">
-      <div class="section-title">2. Test TikTok Events</div>
-      <div class="btn-grid">
-        <button class="btn" id="btn-join">💬 Join (C)</button>
-        <button class="btn" id="btn-like">❤️ Like (Space)</button>
-        <button class="btn" id="btn-rose">🌹 Rose Turbo (R)</button>
-        <button class="btn" id="btn-oil">🍦 ဆီလောင်း (T)</button>
-        <button class="btn" id="btn-water">🍩 ရေပက် (W)</button>
-        <button class="btn" id="btn-win">🏆 Force Win (QA)</button>
-      </div>
-      <button class="btn btn-red" id="btn-rocket">🚀 မဟာဒုံးကျည်တက် (G)</button>
-    </div>
-
-    <div class="section-box">
-      <div class="section-title">3. Settings</div>
-      <label class="toggle-row">
-        <span>Auto-Demo (အလိုအလျောက်စမ်း)</span>
-        <input type="checkbox" id="chk-demo" checked />
-      </label>
-      <label class="toggle-row">
-        <span>အသံဖွင့်မယ် (Web Audio)</span>
-        <input type="checkbox" id="chk-sound" checked />
-      </label>
-      <div id="ws-status">LIVE ချိတ်ရန်: window.addEvent({type:'gift', gift:'rose', user:'name'}) သို့မဟုတ် window.triggerTikTokEvent('rose','name') ကို bridge က ခေါ်နိုင်သည်။</div>
-      <button class="btn" id="btn-reset">🔄 ပွဲအသစ်ပြန်စမယ်</button>
-    </div>
-  </aside>
-
-  <button id="clean-hint">Control ပြန်ဖွင့်ရန် (H)</button>
+  <button id="live-chip" title="TikTok LIVE ချိတ်ဆက်မှု">🛟</button>
+  <div id="live-pop" role="dialog" aria-label="TikTok LIVE">
+    <div class="lp-title"><span>🛟 TikTok LIVE</span><button class="lp-close" id="live-pop-close" aria-label="ပိတ်မယ်">✕</button></div>
+    <label for="live-user">TikTok username</label>
+    <input id="live-user" type="text" value="old.burma.com" autocomplete="off" spellcheck="false">
+    <button id="btn-live-relay">🛟 Server နဲ့ ချိတ်မယ် (Key မလို)</button>
+    <div id="live-status-text">ပိတ်ထားပါတယ်</div>
+  </div>
+  </div>
 
   <script>
     'use strict';
@@ -1058,12 +767,10 @@
     // ================= URL params / modes =================
     const params = new URLSearchParams(window.location.search);
     const isLiveMode = params.get('live') === '1';
-    const paramDemo = params.get('demo');
     const paramMute = params.get('mute') === '1';
     const qaMode = params.get('qa') === '1';
     if (isLiveMode) document.body.classList.add('live-mode');
     let soundEnabled = !paramMute;
-    let demoEnabled = paramDemo !== null ? paramDemo === '1' : !isLiveMode;
 
     // ================= Stage / race geometry =================
     const SW = 900, SH = 1400;
@@ -1074,6 +781,7 @@
     const HIP_GROUND = GROUND_Y - META.hipToFoot * S;   // 1107
     const HIP_TOP = 365;                   // hip anchor at height = POLE_HEIGHT (win-take grab hand lands on the prize bag)
     const POLE_HEIGHT = 18;
+    const PACE_MUL = 0.5; // overall race pace (1 = original speed; user: climbing was too fast)
     const hipY = h => HIP_GROUND - (h / POLE_HEIGHT) * (HIP_GROUND - HIP_TOP);
 
     // ================= Racers & designs =================
@@ -1120,7 +828,6 @@
         pattern: 'tartan', bulk: 0.95, h: 0.99, torsoW: 0.94, female: true
       }
     ];
-    const DEMO_NAMES = ['Hnin Wai', 'Kyaw Gyi', 'Thandar', 'Zin Ko', 'Phyu Phyu', 'Htet Lin', 'Yoon', 'Nanda', 'Su Myat', 'Arkar', 'May Thazin', 'Bhone'];
     const FORTUNES = [
       '၂၀၂၇ မှာ အခက်အခဲတွေအားလုံးကို ကျော်ဖြတ်ပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!',
       'နှစ်သစ်မှာ ငွေဝင်ကြမ်းပြီး ကိုယ်ပိုင်လုပ်ငန်း/အလုပ်အကိုင် အောင်မြင်မယ်!',
@@ -1944,11 +1651,26 @@
 
     // ================= DOM refs =================
     const $ = id => document.getElementById(id);
-    const labelLayer = $('label-layer'), feedEl = $('comment-feed'), popupEl = $('gift-popup'),
+    const labelLayer = $('label-layer'), popupEl = $('gift-popup'),
       bannerEl = $('event-banner'), toastEl = $('troll-toast'), winnerCardEl = $('winner-card'),
       overlayEl = $('winner-overlay'), leaderRowsEl = $('hb-list'), top3El = $('top3-bar'),
       viewerEl = $('viewer-count'), champLineEl = $('champion-line');
-    const stageEl = $('stage-wrap'), panelEl = $('control-panel'), drawerBtn = $('panel-toggle');
+    const stageEl = $('stage-wrap'), stageFitEl = $('stage-fit');
+
+    // Fit the fixed 900x1400 stage to the screen: one uniform scale, centred
+    // by the body's flex layout; the fit box reserves the scaled footprint.
+    function fitStage() {
+      const live = document.body.classList.contains('live-mode');
+      const aw = window.innerWidth - (live ? 0 : 28), ah = window.innerHeight - (live ? 0 : 28);
+      const s = Math.min(aw / SW, ah / SH);
+      stageFitEl.style.width = (SW * s) + 'px';
+      stageFitEl.style.height = (SH * s) + 'px';
+      stageEl.style.transform = 'scale(' + s + ')';
+    }
+    window.addEventListener('resize', fitStage);
+    window.addEventListener('orientationchange', fitStage);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
+    fitStage();
     const fmtPct = h => (h / POLE_HEIGHT * 100).toFixed(0);
     const fmtM = h => (h / POLE_HEIGHT * 10).toFixed(1);
 
@@ -1969,7 +1691,7 @@
     let winner = null, celebrateTimer = 0, roundTime = 0, winOverlayTimer = null;
     let viewerCount = 340 + Math.floor(Math.random() * 180);
     let fireworks = [], confetti = [], splashes = [];
-    let demoTimer = 1.2, demoCommentTimer = 2.5, lastTs = null, hudAcc = 1;
+    let lastTs = null, hudAcc = 1;
     let frozen = false, frozenT = 12.35;
 
     // climber tags
@@ -2102,14 +1824,6 @@
       clearTimeout(bannerTimer);
       bannerTimer = setTimeout(() => bannerEl.classList.remove('show'), ms || 2600);
     }
-    function addComment(user, text, kind) {
-      const row = document.createElement('div');
-      row.className = 'comment-row' + (kind ? ' ' + kind : '');
-      row.innerHTML = `<span class="cu">${user}</span> ${text}`;
-      feedEl.appendChild(row);
-      while (feedEl.children.length > 5) feedEl.removeChild(feedEl.firstChild);
-      requestAnimationFrame(() => row.classList.add('in'));
-    }
     function updateHUD() {
       const sorted = sortedRacers();
       top3El.innerHTML = sorted.slice(0, 3).map((r, i) =>
@@ -2133,17 +1847,17 @@
     // ================= Gifts / events (v4 race logic) =================
     function boostRacer(r, user, sandy) {
       r.sandyTimer = Math.max(r.sandyTimer, sandy ? 2.4 : 1.2);
-      r.vel = Math.max(r.vel, sandy ? 2.4 : 1.55);
-      r.height += sandy ? 1.4 : 1.0;
+      r.vel = Math.max(r.vel, sandy ? 1.2 : 0.78);
+      r.height += sandy ? 0.7 : 0.5;
     }
     function applyTurbo(r, user) {
       r.turboTimer = 4.5; r.sandyTimer = Math.max(r.sandyTimer, 4.5);
-      r.vel = Math.max(r.vel, 3.8); r.height += 2.4;
+      r.vel = Math.max(r.vel, 1.9); r.height += 1.2;
       showGiftPopup('🌹', user, `${r.name} — နှင်းဆီ Turbo! 🚀`, 2600);
       sfx.turbo();
     }
     function applyOil(target, user) {
-      target.oilTimer = 3.5; target.vel = -5.4; target.dazed = 1.0;
+      target.oilTimer = 3.5; target.vel = -2.7; target.dazed = 1.0;
       if (target.state === 'climb') { target.state = 'slip'; target.stateT = 0; target.slipLag = target.lag; }
       spawnSplash(POLE_X[target.idx] + 40, hipY(target.height) + 90, 22);
       showToast('🍦', 'ဆီလောင်း Troll!', `${user} က လောင်း — ${target.name} ချော်ကျ! 😂`);
@@ -2153,7 +1867,7 @@
     function applySplashTroll(user) {
       const top3 = sortedRacers().slice(0, 3);
       const target = top3[Math.floor(Math.random() * top3.length)];
-      target.vel = -3.4; target.dazed = 1.0;
+      target.vel = -1.7; target.dazed = 1.0;
       if (target.state === 'climb') { target.state = 'slip'; target.stateT = 0; target.slipLag = target.lag; }
       spawnSplash(POLE_X[target.idx] + 40, hipY(target.height) + 60, 26);
       showToast('💦', 'ရေပက် Troll!', `${user} က ပက် — ${target.name} ရေစို! 😆`);
@@ -2163,7 +1877,7 @@
     }
     function applyRocket(r, user) {
       r.rocketTimer = 4.5; r.turboTimer = Math.max(r.turboTimer, 4.5); r.sandyTimer = Math.max(r.sandyTimer, 4.5);
-      r.vel = Math.max(r.vel, 6.2); r.height += 5.8;
+      r.vel = Math.max(r.vel, 3.1); r.height += 2.9;
       spawnConfetti(POLE_X[r.idx] + 40, hipY(r.height), 26);
       showGiftPopup('🚀', user, `${r.name} — ဒုံးပျံ ပျံတက်! 🔥`, 3000);
       sfx.rocket();
@@ -2179,22 +1893,17 @@
       viewerCount += Math.floor(Math.random() * 3);
       updateCrowd();
       if (ev.type === 'like') {
-        const r = leader();
-        boostRacer(r, user, false);
-        showGiftPopup('❤️', user, `${r.name} — Like အားတက်!`, 1600);
+        boostRacer(leader(), user, false);
         sfx.boost();
         return;
       }
       if (ev.type === 'comment') {
+        // Join votes (1-5) still boost their racer -- silently: in a real LIVE
+        // the comments live in TikTok itself, nothing is rendered on stage.
         const m = text.match(/^[1-5]$/);
         if (m) {
-          const r = racers[parseInt(m[0], 10) - 1];
-          boostRacer(r, user, true);
-          addComment(user, `${m[0]} — ${r.name} ကို အားပေး! 💪`, 'join');
-          showGiftPopup('💬', user, `${r.name} ကို အားပေး! (+အား)`, 1800);
+          boostRacer(racers[parseInt(m[0], 10) - 1], user, true);
           sfx.boost();
-        } else if (text) {
-          addComment(user, text);
         }
         return;
       }
@@ -2223,34 +1932,122 @@
     };
     window.addEvent = function (ev) { handleEvent(ev); };
 
-    // ================= Demo simulation =================
-    const DEMO_COMMENTS = ['တက်ဟေ့ တက်! 🔥', 'Ko Ko အားပေး 💪', 'အရမ်းမြန်တယ်!', 'ဆီချော်တော့မယ် 😂', 'Rose ပို့လိုက်ပြီ 🌹', 'May Thu လေး မြန်မြန်တက်', 'ဟေ့ ဟေ့ ချော်ကျတော့မယ်', 'အောင်အောင် ရေ အားတင်း!', 'ပျော်စရာကြီး 😆', 'ထိပ်ဆုံးက ဘယ်သူလဲ'];
-    function demoTick(dt) {
-      if (!demoEnabled || winner) return;
-      demoTimer -= dt;
-      if (demoTimer <= 0) {
-        demoTimer = 0.32 + Math.random() * 0.45;
-        const user = DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)];
-        const roll = Math.random();
-        if (roll < 0.72) handleEvent({ type: 'like', user });
-        else if (roll < 0.84) handleEvent({ type: 'gift', gift: 'rose', user });
-        else if (roll < 0.92) handleEvent({ type: 'gift', gift: 'icecream', user });
-        else if (roll < 0.97) handleEvent({ type: 'gift', gift: 'donut', user });
-        else handleEvent({ type: 'gift', gift: 'rocket', user });
-        viewerCount += Math.floor(Math.random() * 5) - 1;
-        updateCrowd();
-      }
-      demoCommentTimer -= dt;
-      if (demoCommentTimer <= 0) {
-        demoCommentTimer = 2.2 + Math.random() * 2.4;
-        const user = DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)];
-        if (Math.random() < 0.45) {
-          handleEvent({ type: 'comment', user, text: String(1 + Math.floor(Math.random() * 5)) });
-        } else {
-          handleEvent({ type: 'comment', user, text: DEMO_COMMENTS[Math.floor(Math.random() * DEMO_COMMENTS.length)] });
+    // ================= TikTok LIVE relay (key-free server relay) =================
+    // Same shapes as live-studio-v3/main.html connectLive/handleLiveFrame.
+    // KEY-FREE ONLY: no API key is asked for, stored, or sent anywhere here.
+    const RELAY_WS = 'wss://burmese-voice-tts.onrender.com/api/live/ws?username=';
+    let liveWs = null, liveRetry = null, liveWanted = false, liveConnected = false;
+    const giftComboSeen = new Map();
+    const LIVE_CLOSE = {
+      4401: 'Server က key ကို Euler က ငြင်းပါတယ် — Nelo ကို ပြောပါ',
+      4404: 'အကောင့် LIVE မရှိသေးပါ — LIVE စတာနဲ့ အလိုအလျောက် ပြန်ချိတ်ပါမယ်',
+      4429: 'ချိတ်ဆက်မှု များနေပါတယ် — ခဏစောင့်ပြီး ပြန်ချိတ်ပါမယ်',
+      4005: 'LIVE ပြီးသွားပါပြီ',
+      4555: 'ချိတ်ဆက်မှု ၈ နာရီ ပြည့်လို့ ပြန်ချိတ်ပါမယ်'
+    };
+    function setLive(on, msg) {
+      const dot = $('live-dot');
+      if (dot) { dot.classList.toggle('on', !!on); dot.classList.toggle('busy', !on && liveWanted); }
+      const chip = $('live-chip');
+      if (chip) { chip.classList.toggle('on', !!on); chip.classList.toggle('busy', !on && liveWanted); }
+      const txt = $('live-status-text');
+      if (txt) txt.textContent = msg;
+      const btn = $('btn-live-relay');
+      if (btn) btn.textContent = (liveWanted && liveConnected) || (liveWanted && on)
+        ? 'ဖြုတ်မယ်' : '🛟 Server နဲ့ ချိတ်မယ် (Key မလို)';
+    }
+    function liveUserName(u) {
+      if (!u) return 'Viewer';
+      return String(u.nickname || u.displayId || u.uniqueId || 'Viewer').slice(0, 40);
+    }
+    const MY_DIGIT_MAP = { '၀': '0', '၁': '1', '၂': '2', '၃': '3', '၄': '4', '၅': '5', '၆': '6', '၇': '7', '၈': '8', '၉': '9' };
+    function normalizeMyDigits(t) { return String(t || '').replace(/[၀-၉]/g, d => MY_DIGIT_MAP[d]); }
+    function handleLiveEvent(m) {
+      if (!m || !m.type) return;
+      const d = m.data || {};
+      switch (m.type) {
+        case 'roomInfo':
+          liveConnected = true;
+          setLive(true, 'LIVE ချိတ်ပြီးပြီ — gift / မန့် စောင့်နေပါတယ် 🎉');
+          break;
+        case 'WebcastChatMessage': {
+          const nm = liveUserName(d.user);
+          handleEvent({ type: 'comment', user: nm, text: normalizeMyDigits(d.comment || '') });
+          break;
         }
+        case 'WebcastGiftMessage': {
+          const g = d.gift || {};
+          const giftName = g.name || d.giftName || 'Gift';
+          const count = d.repeatCount || 1;
+          const name = liveUserName(d.user);
+          if ('repeatEnd' in d && d.repeatEnd === false) break;
+          const ck = name + '|' + giftName;
+          if (giftComboSeen.get(ck) === count) break;
+          giftComboSeen.set(ck, count);
+          handleEvent({ type: 'gift', gift: giftName, user: name });
+          break;
+        }
+        case 'WebcastLikeMessage':
+          handleEvent({ type: 'like', user: liveUserName(d.user) });
+          break;
+        case 'WebcastMemberMessage':
+          break;
+        case 'room.status':
+          if (d.state === 'ended') {
+            liveWanted = false; liveConnected = false; clearTimeout(liveRetry);
+            try { localStorage.removeItem('pole2d_live_route'); } catch (e) {}
+            try { if (liveWs) { liveWs.onclose = null; liveWs.close(); } } catch (e) {}
+            setLive(false, 'LIVE ပြီးသွားပါပြီ');
+          }
+          break;
+        default:
+          break;
       }
     }
+    function handleLiveFrame(raw) {
+      let obj; try { obj = JSON.parse(raw); } catch (e) { return; }
+      if (obj && Array.isArray(obj.messages)) obj.messages.forEach(handleLiveEvent);
+      else handleLiveEvent(obj);
+    }
+    function connectLive() {
+      let savedUser = 'old.burma.com';
+      try { savedUser = localStorage.getItem('pole2d_live_user') || savedUser; } catch (e) {}
+      const inputUser = ($('live-user') && $('live-user').value.trim()) || '';
+      const user = (inputUser || savedUser).replace(/^@/, '');
+      try { localStorage.setItem('pole2d_live_user', user); localStorage.setItem('pole2d_live_route', 'relay'); } catch (e) {}
+      try { if (liveWs) { liveWs.onclose = null; liveWs.close(); } } catch (e) {}
+      clearTimeout(liveRetry);
+      liveWanted = true; liveConnected = false;
+      setLive(false, 'Backup server နဲ့ ချိတ်နေပါတယ်… (server နိုးချိန် ကြာနိုင်ပါတယ်)');
+      let sock;
+      try { sock = new WebSocket(RELAY_WS + encodeURIComponent(user)); }
+      catch (e) { setLive(false, 'ချိတ်မရပါ — ' + e.message); return; }
+      liveWs = sock;
+      sock.onopen = () => { liveConnected = true; setLive(true, 'Backup server ကနေ ချိတ်ပြီးပြီ — LIVE စတာနဲ့ gift ဝင်လာပါမယ်'); };
+      sock.onmessage = e => { if (typeof e.data === 'string') handleLiveFrame(e.data); };
+      sock.onerror = () => { try { sock.close(); } catch (e) {} };
+      sock.onclose = e => {
+        liveConnected = false;
+        if (!liveWanted) { setLive(false, 'ပိတ်ထားပါတယ်'); return; }
+        const msg = LIVE_CLOSE[e.code] || ('ပြတ်သွားပါတယ် (code ' + e.code + ') — ပြန်ချိတ်နေပါတယ်…');
+        if (e.code === 4401) { liveWanted = false; setLive(false, msg); return; }
+        setLive(false, msg);
+        liveRetry = setTimeout(connectLive, e.code === 4404 ? 20000 : 6000);
+      };
+    }
+    function stopLive() {
+      liveWanted = false; liveConnected = false; clearTimeout(liveRetry);
+      try { localStorage.removeItem('pole2d_live_route'); } catch (e) {}
+      try { if (liveWs) { liveWs.onclose = null; liveWs.close(); } } catch (e) {}
+      setLive(false, 'ပိတ်ထားပါတယ်');
+    }
+    // QA / bridge hook: route relay frames through the same handler.
+    window.__live = {
+      connect: connectLive,
+      disconnect: stopLive,
+      handleFrame: handleLiveFrame,
+      state() { return { connected: liveConnected, wanted: liveWanted }; }
+    };
 
     // ================= Race update =================
     function updateRacer(r, dt) {
@@ -2263,6 +2060,7 @@
         r.oilTimer -= dt;
         if (r.oilTimer <= 0 && r.state === 'slip') { r.state = 'climb'; r.stateT = 0; }
       }
+      const pdt = dt * PACE_MUL; // race clock: motion + pulse integrate on pdt, effect timers stay real-time
       const ratio = r.height / POLE_HEIGHT;
       let grav = 0.55 + (ratio > 0.6 ? (ratio - 0.6) * 3.2 : 0);
       if (r.sandyTimer > 0) grav *= 0.15;
@@ -2270,9 +2068,9 @@
       if (r.rocketTimer > 0) grav -= 3.0;
       const trailerBoost = leader() !== r ? Math.min(1.35, 1 + Math.max(0, leader().height - r.height) * 0.022) : 1;
       const drive = (r.turboTimer > 0 ? 1.5 : 1.0) * r.pace * trailerBoost;
-      r.vel += (drive - grav) * dt * 1.55;
-      r.vel = clamp(r.vel, r.oilTimer > 0 ? -7.5 : -0.35, 7.0);
-      r.height += r.vel * dt;
+      r.vel += (drive - grav) * pdt * 1.55;
+      r.vel = clamp(r.vel, r.oilTimer > 0 ? -3.75 : -0.18, 3.5);
+      r.height += r.vel * pdt;
       r.height = clamp(r.height, 0, POLE_HEIGHT);
       // animation state
       if (!winner) {
@@ -2283,11 +2081,11 @@
       // climb phase advances with the baked per-frame drive (pulse feel)
       const cyc = r.turboTimer > 0 ? 0.78 : 1.12;
       if (r.state === 'climb') {
-        r.phase = (r.phase + dt / cyc) % 1;
+        r.phase = (r.phase + pdt / cyc) % 1;
         const fi = Math.floor(r.phase * TAKES.climb.drive.length) % TAKES.climb.drive.length;
         r.phaseDrive = TAKES.climb.drive[fi];
         const pulse = 0.30 + 1.35 * r.phaseDrive;
-        r.height += Math.max(0, r.vel) * pulse * dt * 0.55;
+        r.height += Math.max(0, r.vel) * pulse * pdt * 0.55;
         r.height = clamp(r.height, 0, POLE_HEIGHT);
       }
       // win check
@@ -2295,13 +2093,13 @@
         winner = r; r.finished = true; r.finishTime = roundTime; r.wins++;
         r.state = 'win'; r.stateT = 0; r.winT = 0; r.celebrate = true;
         hallOfFame.push(r.name);
-        celebrateTimer = 6.5;
+        celebrateTimer = 4.2; // 1.2s win-take grab first, then the winner card holds exactly 3s
         const fortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
         $('winner-name').textContent = r.name;
         $('winner-fortune').textContent = fortune;
-        // let the win take's bag-grab + sit play first (~2.1s), then the card
+        // the win take's bag-grab + sit plays first; frame() shows the winner
+        // card when celebrateTimer crosses 3.0 (game clock, exact on any device)
         clearTimeout(winOverlayTimer);
-        winOverlayTimer = setTimeout(() => { if (winner) overlayEl.classList.add('show'); }, 2500);
         showBanner('🏆 ' + r.name + ' ထိပ်ဆုံးရောက်ပြီ!', 'ဆုအိတ် ဆွတ်ခူးသွားပြီ! 🎉', 3200);
         spawnFirework(POLE_X[r.idx] + 40, 200, true);
         spawnFirework(180, 260, false);
@@ -2414,11 +2212,11 @@
       }
       if (dt > 0) {
         roundTime += dt;
-        demoTick(dt);
         racers.forEach(r => updateRacer(r, dt));
         if (winner) {
           celebrateTimer -= dt;
-          $('winner-timer').textContent = 'နောက်တစ်ပွဲ စတင်ရန် ' + Math.max(0, Math.ceil(celebrateTimer)) + ' စက္ကန့်...';
+          if (celebrateTimer <= 3.0) overlayEl.classList.add('show');
+          $('winner-timer').textContent = 'နောက်တစ်ပွဲ စတင်ရန် ' + Math.max(0, Math.min(3, Math.ceil(celebrateTimer))) + ' စက္ကန့်...';
           if (Math.random() < dt * 2.2) spawnFirework(90 + Math.random() * (SW - 180), 150 + Math.random() * 260, Math.random() < 0.4);
           if (celebrateTimer <= 0) resetRound();
         }
@@ -2426,8 +2224,6 @@
         if (fireworkTimer <= 0) { fireworkTimer = 4 + Math.random() * 5; spawnFirework(90 + Math.random() * (SW - 180), 140 + Math.random() * 240, false); }
         hudAcc += dt;
         if (hudAcc > 0.15) { updateHUD(); hudAcc = 0; }
-        viewerCount = Math.max(120, viewerCount + (Math.random() < 0.5 ? -1 : 1));
-        if (Math.random() < dt * 0.5) updateCrowd();
       }
       // ---- draw ----
       drawScene(ctx, Tnow);
@@ -2452,45 +2248,22 @@
     requestAnimationFrame(frame);
 
     // ================= Controls =================
-    $('btn-copy-live').addEventListener('click', async () => {
-      const link = 'https://old-burma.github.io/live-studio/pole-2d/?live=1';
-      try { await navigator.clipboard.writeText(link); showToast('🔗', 'LIVE link copied!', link); }
-      catch (e) { showToast('🔗', 'LIVE link', link); }
-    });
-    function toggleClean() { document.body.classList.toggle('clean-view'); }
-    $('btn-clean-view').addEventListener('click', toggleClean);
-    $('clean-hint').addEventListener('click', () => document.body.classList.remove('clean-view'));
-    window.addEventListener('keydown', e => {
-      const k = e.key.toLowerCase();
-      if (k === 'h') toggleClean();
-      else if (e.code === 'Space') { e.preventDefault(); handleEvent({ type: 'like', user: 'Tester' }); }
-      else if (k === 'c') $('btn-join').click();
-      else if (k === 'r') $('btn-rose').click();
-      else if (k === 't') $('btn-oil').click();
-      else if (k === 'w') $('btn-water').click();
-      else if (k === 'g') $('btn-rocket').click();
-    });
-    const chkDemo = $('chk-demo'), chkSound = $('chk-sound');
-    chkDemo.checked = demoEnabled;
-    chkSound.checked = soundEnabled;
-    chkDemo.addEventListener('change', () => { demoEnabled = chkDemo.checked; });
-    chkSound.addEventListener('change', () => { soundEnabled = chkSound.checked; if (soundEnabled) sfx.pop(); });
-    $('btn-reset').addEventListener('click', () => { resetRound(); showToast('🔄', 'ပွဲအသစ် ပြန်စပြီ'); });
-    $('btn-join').addEventListener('click', () => handleEvent({ type: 'comment', user: 'Tester', text: String(1 + Math.floor(Math.random() * 5)) }));
-    $('btn-like').addEventListener('click', () => handleEvent({ type: 'like', user: 'Tester' }));
-    $('btn-rose').addEventListener('click', () => handleEvent({ type: 'gift', gift: 'rose', user: 'Tester' }));
-    $('btn-oil').addEventListener('click', () => handleEvent({ type: 'gift', gift: 'icecream', user: 'Tester' }));
-    $('btn-water').addEventListener('click', () => handleEvent({ type: 'gift', gift: 'donut', user: 'Tester' }));
-    $('btn-rocket').addEventListener('click', () => handleEvent({ type: 'gift', gift: 'rocket', user: 'Tester' }));
-    $('btn-win').addEventListener('click', () => {
-      const r = leader();
-      r.height = POLE_HEIGHT - 0.4; r.vel = 3;
-    });
-    drawerBtn.addEventListener('click', () => {
-      // the inline onclick toggles body.panel-open first; just sync the glyph
-      requestAnimationFrame(() => { drawerBtn.textContent = document.body.classList.contains('panel-open') ? '✕' : '⚙️'; });
-    });
     document.addEventListener('pointerdown', () => ensureAudio(), { once: true });
+    // LIVE mode: auto-connect the key-free relay (saved username or default) --
+    // real TikTok events then arrive via handleLiveFrame -> handleEvent.
+    if (isLiveMode) setTimeout(connectLive, 600);
+
+    // LIVE relay chip + popover (standalone, no drawer/panel).
+    (function () {
+      const chip = $('live-chip'), pop = $('live-pop');
+      if (!chip || !pop) return;
+      try { const saved = localStorage.getItem('pole2d_live_user'); if (saved && $('live-user')) $('live-user').value = saved; } catch (e) {}
+      chip.addEventListener('click', () => pop.classList.toggle('open'));
+      $('live-pop-close').addEventListener('click', () => pop.classList.remove('open'));
+      $('btn-live-relay').addEventListener('click', () => {
+        if (liveWanted) stopLive(); else connectLive();
+      });
+    })();
 
     // ================= QA hooks (used by the Playwright screenshot pass) =================
     window.__qa = {
@@ -2501,7 +2274,7 @@
       fire(type, opts) { handleEvent(Object.assign({ type, user: 'QA' }, opts || {})); },
       win(i) {
         racers.forEach(r => { if (r !== racers[i]) r.height = Math.min(r.height, 8); });
-        racers[i].height = POLE_HEIGHT - 0.4; racers[i].vel = 3;
+        racers[i].height = POLE_HEIGHT - 0.4; racers[i].vel = 1.5;
       },
       popup() { showGiftPopup('🌹', 'QA Tester', 'Ko Ko — နှင်းဆီ Turbo! 🚀', 60000); },
       state() {
@@ -2509,11 +2282,12 @@
           heights: racers.map(r => +r.height.toFixed(2)),
           states: racers.map(r => r.state),
           winner: winner ? winner.name : null,
+          turbo: racers.map(r => +r.turboTimer.toFixed(2)),
+          liveConnected,
           poses: { climb: TAKES.climb.frames.length, idle: TAKES.idle.frames.length, win: TAKES.win.frames.length }
         };
       }
     };
-    if (qaMode) { demoEnabled = false; chkDemo.checked = false; }
   </script>
 </body>
 </html>

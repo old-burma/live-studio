@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>မြန်မာ့ရိုးရာ ချောတိုင်တက်ပွဲ 2D — TikTok LIVE Studio Edition</title>
+  <!-- PWA: installable home-screen app (manifest + icons + sw.js) -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0b1e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ချောတိုင်တက်ပွဲ">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
@@ -873,7 +882,7 @@
     const mercyParam = parseFloat(params.get('mercy'));
     const MERCY_SECS = (mercyParam > 0) ? mercyParam : 30 * 60; // gift-free interval before a mercy win (QA override: ?mercy=SECONDS)
     const announceParam = parseFloat(params.get('announce'));
-    const ANNOUNCE_SECS = (announceParam > 0) ? announceParam : 30 * 60; // voice-announcement interval (QA override: ?announce=SECONDS)
+    const ANNOUNCE_SECS = (announceParam > 0) ? announceParam : 180; // voice-announcement interval: every 3 min (QA override: ?announce=SECONDS)
     if (isLiveMode) document.body.classList.add('live-mode');
     let soundEnabled = !paramMute;
 
@@ -897,12 +906,19 @@
     const hipY = h => HIP_GROUND - (h / POLE_HEIGHT) * (HIP_GROUND - HIP_TOP);
 
     // ================= Racers & designs =================
+    // Full demo CAST is 10: POLE_X.length (5) climb, the other 5 wait on
+    // the bench (demoBench) and rotate in — see the rotation rule below.
     const RACERS = [
       { name: 'Ko Ko',    color: 0xff4757 },
       { name: 'Su Su',    color: 0x2ed573 },
       { name: 'Aung Aung', color: 0x1e90ff },
       { name: 'May Thu',  color: 0xa55eea },
-      { name: 'Hnin Hnin', color: 0xffa502 }
+      { name: 'Hnin Hnin', color: 0xffa502 },
+      { name: 'Thura',    color: 0xffd32a },
+      { name: 'Nanda',    color: 0x00d2d3 },
+      { name: 'May Myat', color: 0xfd79a8 },
+      { name: 'Thiri',    color: 0xe77f67 },
+      { name: 'Zaw Gyi',  color: 0xcd6133 }
     ];
     // Per-racer look: face/hair/headwear, build, skin, garment pattern — data-driven.
     const DESIGNS = [
@@ -938,6 +954,38 @@
         blouse: [120, 160, 220], blouseDark: [88, 126, 186],
         lyBase: [86, 52, 140], lyDark: [54, 32, 96], lyStripe: [70, 110, 200], lyGold: [216, 178, 90],
         pattern: 'tartan', bulk: 0.95, h: 0.99, torsoW: 0.94, female: true
+      },
+      { // Thura — reserve: gold headband + tails, deep-teal tartan, tall & athletic
+        skin: [200, 146, 106], skinDark: [176, 122, 82], skinFar: [162, 112, 74],
+        hair: [20, 15, 11], hairStyle: 'band', band: [232, 178, 40], bandDark: [188, 138, 22],
+        lyBase: [18, 92, 96], lyDark: [10, 56, 60], lyStripe: [226, 190, 80], lyGold: [240, 205, 100],
+        pattern: 'tartan', bulk: 1.04, h: 1.03, torsoW: 1.02, female: false
+      },
+      { // Nanda — reserve: slate-blue gaung baung, maroon tartan, slim
+        skin: [182, 128, 90], skinDark: [156, 106, 66], skinFar: [144, 96, 60],
+        hair: [22, 16, 12], hairStyle: 'gaungbaung', wrap: [110, 138, 178], wrapDark: [76, 100, 140],
+        lyBase: [110, 30, 40], lyDark: [72, 18, 26], lyStripe: [70, 110, 170], lyGold: [210, 170, 90],
+        pattern: 'tartan', bulk: 0.94, h: 1.0, torsoW: 0.96, female: false
+      },
+      { // May Myat — reserve female: bun + yellow flower, coral blouse, teal acheik htamein
+        skin: [204, 154, 116], skinDark: [180, 126, 88], skinFar: [166, 116, 80],
+        hair: [19, 14, 10], hairStyle: 'bun', flower: [255, 214, 90],
+        blouse: [240, 120, 80], blouseDark: [200, 90, 54],
+        lyBase: [20, 110, 105], lyDark: [12, 70, 68], lyStripe: [120, 220, 205], lyGold: [238, 196, 92],
+        pattern: 'acheik', bulk: 0.93, h: 0.98, torsoW: 0.93, female: true
+      },
+      { // Thiri — reserve female: short bob, crimson blouse, dark-green tartan htamein
+        skin: [190, 138, 100], skinDark: [164, 114, 76], skinFar: [150, 104, 68],
+        hair: [24, 18, 13], hairStyle: 'bob',
+        blouse: [196, 44, 52], blouseDark: [158, 32, 40],
+        lyBase: [26, 74, 44], lyDark: [16, 46, 28], lyStripe: [196, 60, 60], lyGold: [214, 176, 88],
+        pattern: 'tartan', bulk: 0.97, h: 1.01, torsoW: 0.95, female: true
+      },
+      { // Zaw Gyi — reserve: maroon gaung baung, indigo tartan, stocky, deep skin tone
+        skin: [168, 112, 78], skinDark: [142, 92, 58], skinFar: [130, 84, 52],
+        hair: [18, 13, 10], hairStyle: 'gaungbaung', wrap: [140, 40, 52], wrapDark: [96, 26, 36],
+        lyBase: [34, 44, 110], lyDark: [20, 26, 70], lyStripe: [200, 170, 70], lyGold: [226, 190, 96],
+        pattern: 'tartan', bulk: 1.12, h: 0.97, torsoW: 1.1, female: false
       }
     ];
     // ================= FORTUNE POOL (ဗေဒင်/ဆုတောင်းစာ) =================
@@ -2009,7 +2057,8 @@
     const fmtM = h => (h / POLE_HEIGHT * 10).toFixed(1);
 
     // ================= Race state =================
-    const racers = RACERS.map((r, i) => ({
+    // Seats = the first POLE_X.length cast members; the rest start on the bench.
+    const racers = RACERS.slice(0, POLE_X.length).map((r, i) => ({
       idx: i, name: r.name, colorCss: '#' + r.color.toString(16).padStart(6, '0'),
       design: DESIGNS[i],
       height: 0.5 + i * 0.3, vel: 0, pace: 0.78 + Math.random() * 0.26,
@@ -2038,11 +2087,17 @@
     const queueMoreEl = document.createElement('div');
     queueMoreEl.className = 'queue-more'; queueMoreEl.style.display = 'none';
     labelLayer.appendChild(queueMoreEl);
-    // Waiting DEMOS (user order): a demo identity that is not currently
-    // seated on a pole stands visibly at the pole bases as a mini idle
-    // puppet — the reserve pool made visible. Derived live from the seats
-    // (usedDemos), so a demo displaced by a viewer swap simply appears in
-    // the ground row, and fillPole() still prefers viewers first.
+    // Waiting DEMOS (user order): the cast is 10 — 5 climb, 5 wait on the
+    // BENCH at the pole bases as mini idle puppets, so the ground row is
+    // never empty in attract mode. ROTATION: when a demo's turn ends (fall
+    // to the base, or a top-out at round reset) or a viewer/gift swap
+    // displaces them, that demo joins the BACK of demoBench and the FRONT
+    // bench demo takes the pole (fillPole still prefers viewers first).
+    // Invariant: every demo index is seated on exactly one pole XOR sits
+    // in demoBench exactly once.
+    let demoBench = RACERS.map((r, i) => i).slice(POLE_X.length);   // [5,6,7,8,9], FRONT first
+    function benchPush(demoIdx) { if (demoIdx != null && !demoBench.includes(demoIdx)) demoBench.push(demoIdx); }
+    function benchTake() { return demoBench.length ? demoBench.shift() : null; }
     const demoWait = RACERS.map((r, i) => ({ lag: null, phaseOff: i * 0.73 + 0.4, tagEl: null, tagX: 0, tagY: 0 }));
     demoWait.forEach((dw, d) => {
       const el = document.createElement('div');
@@ -2166,13 +2221,8 @@
       [...labelLayer.querySelectorAll('.queue-tag:not(.demo)')].forEach(el => {
         if (!queue.some(q => q.tagEl === el)) el.remove(); // orphan (swapped in) — demo tags are managed separately
       });
-      const extra = queue.length - QUEUE_MAX_SHOW;
-      if (extra > 0) {
-        queueMoreEl.style.display = 'block';
-        queueMoreEl.textContent = '+' + extra + ' စောင့်နေ';
-        queueMoreEl.style.left = (846 / SW * 100) + '%';
-        queueMoreEl.style.top = ((GROUND_Y - 190) / SH * 100) + '%';
-      } else queueMoreEl.style.display = 'none';
+      // The «+N» chip is driven by updateGroundChip() from the ground-row
+      // pass — it counts ALL hidden ground figures (viewers + bench demos).
     }
     function fillPole(r) {
       if (queue.length) {
@@ -2182,11 +2232,18 @@
         announce('🧗 ' + q.name + ' တက်ပြီ!', 3, true);
         spawnSplash(POLE_X[r.idx] + 40, GROUND_Y, 10);
       } else {
-        setOccupant(r, demoOcc(preferredDemo(r.idx)));
+        const d = benchTake();   // FRONT waiting demo takes the pole
+        setOccupant(r, demoOcc(d !== null ? d : preferredDemo(r.idx)));
       }
       updateHUD();
     }
-    function endTurn(r) { if (!winner) fillPole(r); }
+    function endTurn(r) {
+      if (winner) return;
+      // Rotation: a demo whose turn just ended joins the BACK of the
+      // bench before the seat refills (viewers still outrank the bench).
+      if (r.occ && r.occ.kind === 'demo') benchPush(r.occ.demo);
+      fillPole(r);
+    }
     // Gift-powered = Rose turbo / Rocket window, or holding the mercy pass.
     // Like/comment sandy boosts deliberately do NOT count (ceiling holds).
     function isPowered(r) { return r.turboTimer > 0 || r.rocketTimer > 0 || mercySlot === r; }
@@ -2199,6 +2256,10 @@
         if (r.occ && r.occ.kind === 'viewer' && r !== winner)
           returning.push({ name: r.name, design: r.design, colorCss: r.colorCss, tagEl: null, lag: null, phaseOff: Math.random() * 3, tagX: 0, tagY: 0 });
       });
+      // Rotation at round reset: EVERY seated demo — the winner included —
+      // joins the BACK of the bench in seat order, so the five who waited
+      // take the poles for the new round.
+      racers.forEach(r => { if (r.occ && r.occ.kind === 'demo') benchPush(r.occ.demo); });
       if (returning.length) queue = returning.concat(queue);
       winner = null; celebrateTimer = 0; roundTime = 0;
       mercySlot = null;
@@ -2211,7 +2272,8 @@
           const q = queue.shift();
           setOccupant(r, { kind: 'viewer', name: q.name, design: q.design, colorCss: q.colorCss }, 0.5 + i * 0.3);
         } else {
-          setOccupant(r, demoOcc(preferredDemo(i)), 0.5 + i * 0.3);
+          const d = benchTake();   // FRONT waiting demo takes the pole
+          setOccupant(r, demoOcc(d !== null ? d : preferredDemo(i)), 0.5 + i * 0.3);
         }
       });
       syncQueueTags();
@@ -2387,6 +2449,7 @@
       if (qi >= 0) queue.splice(qi, 1);
       const slot = racers.find(r => r.occ && r.occ.kind === 'demo');
       if (slot) {
+        benchPush(slot.occ.demo);   // displaced demo joins the BACK of the bench
         setOccupant(slot, viewerOcc(user));
         syncQueueTags();
         announce('🧗 ' + user + ' တက်ပြီ!', 3, true);
@@ -2575,11 +2638,11 @@
       state() { return { connected: liveConnected, wanted: liveWanted }; }
     };
 
-    // ================= Voice announcement (entry + every 30 min) =================
+    // ================= Voice announcement (entry + every 3 min) =================
     // One pre-generated Gemini TTS clip (announce.mp3, Charon voice):
     // «ဆီတိုင် တက်ပြီး အနိုင်ယူ၊ ဆုလက်ဆောင် နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွား လိုက်ပါ!»
     // Plays once on game entry — right after the first interaction that
-    // starts the music engine — and then every ANNOUNCE_SECS (30 min).
+    // starts the music engine — and then every ANNOUNCE_SECS (3 min).
     // The music ducks under it. The 🔊 toggle / ?mute=1 suppress it
     // entirely; a winner moment defers it until the card closes; if the
     // tab is hidden when it falls due it waits for the next visibility
@@ -2621,7 +2684,7 @@
       entryAnnounce();
     }, { capture: true });
     window.addEventListener('keydown', entryAnnounce);
-    // 1s ticker: the 30-min cadence plus deferred retries (winner/hidden).
+    // 1s ticker: the 3-min cadence plus deferred retries (winner/hidden).
     setInterval(() => {
       announceClock += 1;
       if (announcePending) {
@@ -3041,24 +3104,39 @@
       r.lagN = r.lag; r.lag = P;
     }
 
-    // Ground row at the pole bases: waiting VIEWERS (gold tags, FIFO order)
-    // followed by waiting DEMOS (plain tags) — mini puppets in the idle
-    // take on the ground strip, never over the poles/climbers or the gift
-    // bar. One centred row: 80px slots around the stage centre, so any
-    // count (0..11) stays tidy. Turn order is untouched — this is purely
-    // the visible reserve pool + queue.
+    // Ground row at the pole bases: waiting VIEWERS first (gold tags, FIFO
+    // order), then the BENCH demos in bench order (plain tags) — mini
+    // puppets in the idle take on the ground strip, never over the
+    // poles/climbers or the gift bar. At most QUEUE_MAX_SHOW (6) figures
+    // are visible; the rest fold into the «+N စောင့်နေ» chip. One centred
+    // row of 80px slots, so any visible count stays tidy. Turn order:
+    // front viewer first, then front bench demo (see fillPole/endTurn).
+    let groundHidden = 0;   // ground figures beyond the visible cap
     function groundLineup() {
-      const seated = new Set();
-      racers.forEach(r => { if (r.occ && r.occ.kind === 'demo') seated.add(r.occ.demo); });
-      const items = [];
-      queue.slice(0, QUEUE_MAX_SHOW).forEach(q => items.push({ kind: 'viewer', q }));
-      for (let d = 0; d < RACERS.length; d++) if (!seated.has(d)) items.push({ kind: 'demo', demo: d });
+      const full = [];
+      queue.forEach(q => full.push({ kind: 'viewer', q }));
+      demoBench.forEach(d => full.push({ kind: 'demo', demo: d }));
+      const items = full.slice(0, QUEUE_MAX_SHOW);
+      groundHidden = full.length - items.length;
       const startX = (SW - (items.length - 1) * 80) / 2;
       items.forEach((it, i) => { it.x = startX + i * 80; });
       return items;
     }
+    let chipKey = '';
+    function updateGroundChip() {
+      const key = groundHidden + ':' + GROUND_Y + ':' + SH;
+      if (key === chipKey) return;
+      chipKey = key;
+      if (groundHidden > 0) {
+        queueMoreEl.style.display = 'block';
+        queueMoreEl.textContent = '+' + groundHidden + ' စောင့်နေ';
+        queueMoreEl.style.left = (846 / SW * 100) + '%';
+        queueMoreEl.style.top = ((GROUND_Y - 190) / SH * 100) + '%';
+      } else queueMoreEl.style.display = 'none';
+    }
     function drawQueue(Tnow) {
       groundItems = groundLineup();
+      updateGroundChip();
       for (const it of groundItems) {
         const isV = it.kind === 'viewer';
         const st = isV ? it.q : demoWait[it.demo];
@@ -3249,6 +3327,8 @@
         };
       },
       ground() { return groundItems.map(it => it.kind === 'viewer' ? 'V:' + it.q.name : 'D:' + RACERS[it.demo].name); },
+      bench() { return demoBench.map(d => RACERS[d].name); },
+      groundHidden() { return groundHidden; },
       state() {
         return {
           heights: racers.map(r => +r.height.toFixed(2)),
@@ -3265,6 +3345,15 @@
         };
       }
     };
+  </script>
+  <script>
+    // Service worker (PWA): network-first for the page itself — a LIVE
+    // build must never trap the user on stale code; statics are cached.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => { /* install support is best-effort */ });
+      });
+    }
   </script>
 </body>
 </html>

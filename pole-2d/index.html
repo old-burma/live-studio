@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>မြန်မာ့ရိုးရာ ချောတိုင်တက်ပွဲ 2D — TikTok LIVE Studio Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700;800&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: rgba(15, 19, 30, 0.82);
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --gold: #f5c542;
+      --silver: #d8dee9;
+      --red: #ff4757;
+      --cyan: #2ed5ff;
+      --green: #2ed573;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: radial-gradient(circle at 20% 20%, #1d1832, #07060e 70%);
+      color: #f4f6fb;
+      font-family: 'Noto Sans Myanmar', 'Outfit', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 14px;
+    }
+
+    body.live-mode { padding: 0; gap: 0; }
+
+    #stage-wrap {
+      position: relative;
+      height: min(calc(100dvh - 28px), calc((100vw - 28px) * 1400 / 900));
+      aspect-ratio: 900 / 1400;
+      max-width: 100vw;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      background: #0b0e18;
+      flex-shrink: 0;
+    }
+
+    body.live-mode #stage-wrap {
+      height: min(100dvh, calc(100vw * 1400 / 900));
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    #game-canvas { width: 100%; height: 100%; display: block; }
+
+    /* HUD Overlays — concept layout (900×1400 stage, 9:14) */
+    .hud-topleft {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    .live-row { display: flex; gap: 6px; align-items: center; }
+
+    .live-pill {
+      background: linear-gradient(135deg, #ff2e4d, #d90429);
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 1px;
+      border-radius: 8px;
+      padding: 4px 11px 4px 9px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(255, 46, 77, 0.5);
+    }
+
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #fff;
+      animation: livePulse 1.1s ease-in-out infinite;
+    }
+    @keyframes livePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .view-chip {
+      background: rgba(10, 10, 18, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 12.5px;
+      border-radius: 8px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .medal-list { display: flex; flex-direction: column; gap: 5px; }
+
+    .medal-chip {
+      background: rgba(12, 10, 20, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.20);
+      border-radius: 999px;
+      padding: 3px 12px 3px 5px;
+      font-size: 12px;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 148px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+
+    .medal-chip .medal { font-size: 17px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6)); }
+    .medal-chip .mc-name { font-weight: 700; }
+    .medal-chip .mc-m {
+      margin-left: auto;
+      color: var(--gold);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .medal-chip.first { border-color: rgba(245, 197, 66, 0.75); background: rgba(30, 22, 6, 0.82); }
+
+    /* Top-centre: carved-wood title banner with Myanmar flags + garland */
+    .title-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 11;
+      pointer-events: none;
+      text-align: center;
+      width: max-content;
+      max-width: 52%;
+    }
+
+    .tb-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background:
+        repeating-linear-gradient(93deg, rgba(0,0,0,0.16) 0 3px, transparent 3px 9px),
+        linear-gradient(160deg, #6d4420, #4a2c12 55%, #5d3a18);
+      border: 2.5px solid #c9973f;
+      outline: 1.5px solid rgba(60, 36, 8, 0.9);
+      border-radius: 14px;
+      padding: 7px 14px 8px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(255, 214, 120, 0.25), inset 0 -8px 14px rgba(0,0,0,0.35);
+    }
+
+    .tb-main .flag {
+      width: 34px;
+      height: 23px;
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
+    }
+    .tb-main .flag svg { width: 100%; height: 100%; display: block; }
+
+    .tb-main h1 {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffd94d;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      text-shadow: 0 2px 0 #7a4d00, 0 3px 8px rgba(0,0,0,0.75);
+    }
+
+    .tb-garland {
+      position: absolute;
+      bottom: -9px;
+      font-size: 14px;
+      letter-spacing: 1px;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6));
+    }
+    .tb-garland.left { left: 8px; }
+    .tb-garland.right { right: 8px; }
+
+    .tb-ribbon {
+      display: inline-block;
+      margin-top: 7px;
+      background: linear-gradient(135deg, #d90429, #9d0208);
+      color: #ffe9a8;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 3px 18px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 214, 120, 0.65);
+      box-shadow: 0 5px 14px rgba(0,0,0,0.5);
+      clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+    }
+
+    .tb-sub {
+      margin-top: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #ffe9a8;
+      text-shadow: 0 1px 5px rgba(0,0,0,0.9);
+    }
+
+    /* Gift-guide ticker — pinned band under the announcement line, above the
+       pole masts (mast tops at stage y=179/1400 = 12.8%), centre 15%→85% only.
+       Scrolls left → right, seamless (two identical halves). */
+    #gift-ticker {
+      position: absolute;
+      left: 15%;
+      right: 15%;
+      top: 10.45%;
+      overflow: hidden;
+      background: rgba(8, 8, 18, 0.55);
+      border: 1px solid rgba(245, 197, 66, 0.30);
+      border-radius: 999px;
+      z-index: 9;
+      pointer-events: none;
+      backdrop-filter: blur(3px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    }
+
+    .tick-track {
+      display: flex;
+      width: max-content;
+      animation: tickScroll 42s linear infinite;
+    }
+
+    .tick-half {
+      white-space: nowrap;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #ffe9a8;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      padding: 4px 0;
+    }
+
+    @keyframes tickScroll {
+      from { transform: translateX(-50%); }
+      to { transform: translateX(0); }
+    }
+
+    /* Troll Toast (right side) */
+    #troll-toast {
+      position: absolute;
+      right: 12px;
+      top: 47%;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(160deg, rgba(20, 16, 10, 0.88), rgba(46, 24, 8, 0.85));
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(245, 197, 66, 0.7);
+      border-radius: 999px;
+      padding: 6px 12px 6px 8px;
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(24px) scale(0.9);
+      transition: all 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.55), 0 0 16px rgba(245, 197, 66, 0.25);
+      max-width: 200px;
+    }
+
+    #troll-toast.show { opacity: 1; transform: translateX(0) scale(1); }
+    #troll-toast .tt-ic { font-size: 17px; }
+    #troll-toast .tt-body { display: flex; flex-direction: column; line-height: 1.2; }
+    #troll-toast .tt-title { font-size: 11.5px; font-weight: 800; color: var(--gold); }
+    #troll-toast .tt-desc { font-size: 9.5px; color: #f1f5f9; }
+
+    /* Event Banner */
+    #event-banner {
+      position: absolute;
+      top: 16.5%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      background: linear-gradient(135deg, rgba(22, 18, 10, 0.94), rgba(45, 20, 24, 0.92));
+      border: 1.5px solid rgba(245, 197, 66, 0.65);
+      border-radius: 14px;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 220px;
+      max-width: 88%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    #event-banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    #event-banner .ev-title { font-size: 13px; font-weight: 800; color: var(--gold); }
+    #event-banner .ev-desc { font-size: 11px; color: #f1f5f9; margin-top: 2px; }
+
+    /* Leaderboard (top-right): rank · name · % */
+    #height-board {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      width: 138px;
+      background: linear-gradient(160deg, rgba(16, 12, 24, 0.82), rgba(42, 29, 8, 0.78));
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(245, 197, 66, 0.75);
+      border-radius: 14px;
+      padding: 9px 11px;
+      pointer-events: none;
+      z-index: 11;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.55), 0 0 16px rgba(245, 197, 66, 0.22);
+    }
+
+    #height-board .hb-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 7px;
+      text-align: center;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+    }
+
+    .hb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      padding: 2.5px 4px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+    }
+
+    .hb-row.leader {
+      background: linear-gradient(90deg, rgba(245, 197, 66, 0.30), rgba(245, 197, 66, 0.08));
+      color: #ffd94d;
+      font-weight: 800;
+    }
+
+    .hb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f8fafc; }
+    .hb-row.leader .hb-name { color: #ffd94d; }
+    .hb-pct { font-weight: 800; color: #7dd3fc; font-family: 'Outfit', sans-serif; font-size: 12.5px; }
+    .hb-row.leader .hb-pct { color: #ffd94d; }
+
+    /* Gift popup — bottom-centre, above the gift bar */
+    #gift-popup {
+      position: absolute;
+      left: 50%;
+      bottom: 104px;
+      z-index: 13;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(160deg, rgba(24, 8, 26, 0.88), rgba(46, 6, 34, 0.86));
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 92, 196, 0.75);
+      border-radius: 16px;
+      padding: 9px 14px 9px 10px;
+      min-width: 168px;
+      opacity: 0;
+      transform: translateX(-50%) translateY(18px) scale(0.92);
+      transition: all 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 22px rgba(255, 46, 170, 0.45), inset 0 -10px 18px rgba(255, 46, 170, 0.18);
+    }
+
+    #gift-popup.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    #gift-popup .gp-icon { font-size: 40px; filter: drop-shadow(0 0 10px rgba(255, 92, 196, 0.8)); }
+    #gift-popup .gp-body { display: flex; flex-direction: column; line-height: 1.25; }
+    #gift-popup .gp-line1 { font-size: 14.5px; font-weight: 800; color: #fff; }
+    #gift-popup .gp-line2 { font-size: 11px; color: #fbcfe8; }
+    #gift-popup .gp-count {
+      font-family: 'Outfit', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ff5cc4;
+      text-shadow: 0 0 12px rgba(255, 46, 170, 0.8);
+    }
+
+    /* Comment feed (left-bottom) */
+    #comment-feed {
+      position: absolute;
+      left: 12px;
+      bottom: 74px;
+      width: 252px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .cf-row { display: flex; align-items: center; gap: 8px; animation: cfIn 0.3s ease; }
+    @keyframes cfIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    .cf-ava {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      border: 1.5px solid rgba(255,255,255,0.55);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.55);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+
+    .cf-text { line-height: 1.25; min-width: 0; }
+    .cf-name { font-size: 11.5px; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+    .cf-msg {
+      font-size: 11.5px;
+      color: #fef9c3;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* LIVE comment input bar (bottom-left, decorative) */
+    #chat-bar {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .cb-main {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(12, 12, 20, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255,255,255,0.35);
+      border-radius: 999px;
+      padding: 8px 14px;
+      width: 300px;
+    }
+    .cb-main .cb-ic { font-size: 16px; }
+    .cb-main .cb-ph {
+      flex: 1;
+      font-size: 13px;
+      color: rgba(255,255,255,0.55);
+      font-family: 'Outfit', sans-serif;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .cb-gift {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #ff7ad9, #e0218a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      box-shadow: 0 6px 16px rgba(224, 33, 138, 0.55), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+
+    /* Winner card (bottom-right) — follows the leader, locks on win */
+    #winner-card {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 158px;
+      z-index: 11;
+      pointer-events: none;
+      background: linear-gradient(165deg, rgba(18, 14, 26, 0.88), rgba(46, 30, 6, 0.86));
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(245, 197, 66, 0.85);
+      border-radius: 16px;
+      padding: 8px 8px 10px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 20px rgba(245, 197, 66, 0.28);
+    }
+
+    .wc-head { font-size: 13.5px; font-weight: 800; color: var(--gold); text-shadow: 0 1px 5px rgba(0,0,0,0.8); }
+
+    .wc-medal {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      margin-top: 5px;
+    }
+
+    .wc-face {
+      position: relative;
+      width: 74px; height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 32%, #f0c297, #cf9257 62%, #a96f35);
+      border: 2.5px solid #ffd94d;
+      box-shadow: 0 0 0 3px rgba(120, 72, 0, 0.85), 0 6px 16px rgba(0,0,0,0.6), 0 0 18px rgba(245, 197, 66, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    .wc-band {
+      position: absolute;
+      top: 9px; left: 4px; right: 4px;
+      height: 13px;
+      border-radius: 999px;
+      background: #e11d48;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+    }
+
+    .wc-initial {
+      font-family: 'Outfit', sans-serif;
+      font-size: 30px;
+      font-weight: 800;
+      color: #3d2410;
+      margin-top: 12px;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.35);
+    }
+
+    .wc-crown {
+      position: absolute;
+      top: -17px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 19px;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6));
+    }
+
+    .wc-laurel { font-size: 24px; margin-top: 20px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55)); }
+    .wc-laurel.l { transform: scaleX(-1) rotate(14deg); margin-right: -7px; }
+    .wc-laurel.r { transform: rotate(14deg); margin-left: -7px; }
+
+    .wc-ribbon {
+      display: inline-block;
+      margin-top: 7px;
+      background: linear-gradient(135deg, #d90429, #9d0208);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 2.5px 16px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 214, 120, 0.6);
+      clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+      min-width: 96px;
+    }
+
+    .wc-pct {
+      font-family: 'Outfit', sans-serif;
+      font-size: 27px;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1.15;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.75), 0 0 14px rgba(245, 197, 66, 0.45);
+    }
+
+    /* Floating labels for climbers */
+    #label-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 8;
+    }
+
+    .climber-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(8, 8, 12, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      padding: 2.5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.55);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+
+    .climber-tag .tag-crown {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 15px;
+      display: none;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.7));
+    }
+    .climber-tag.leader .tag-crown { display: block; }
+    .climber-tag.leader { border-color: rgba(245, 197, 66, 0.8); }
+    .climber-tag.sand { border-color: #f5c542; box-shadow: 0 0 10px rgba(245,197,66,0.6); }
+    .climber-tag.oil { border-color: #64748b; background: rgba(15,15,20,0.92); }
+    .climber-tag.rocket { border-color: #ff4757; box-shadow: 0 0 12px rgba(255,71,87,0.8); }
+
+    /* Bottom gift guide bar (bottom-centre) */
+    .hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 39%;
+      right: 20.5%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: linear-gradient(160deg, rgba(14, 12, 22, 0.82), rgba(40, 28, 8, 0.78));
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(245, 197, 66, 0.55);
+      border-radius: 14px;
+      padding: 7px 6px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.5), 0 0 14px rgba(245, 197, 66, 0.15);
+    }
+
+    .guide-item { text-align: center; font-size: 10.5px; line-height: 1.3; color: #f1f5f9; }
+    .guide-item + .guide-item { border-left: 1px solid rgba(255,255,255,0.14); }
+    .guide-item .ic { font-size: 24px; display: block; margin-bottom: 1px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); }
+    .guide-item strong { color: #fff; display: block; font-size: 11.5px; font-family: 'Outfit', sans-serif; }
+    .guide-item .sub-my { color: #fde68a; font-size: 10px; }
+
+    /* Winner modal */
+    #winner-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(20, 16, 8, 0.55), rgba(5, 7, 12, 0.78));
+      backdrop-filter: blur(2.5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    #winner-overlay.show { opacity: 1; pointer-events: auto; }
+
+    .winner-card {
+      width: 86%;
+      background: linear-gradient(160deg, rgba(24, 28, 44, 0.95), rgba(40, 28, 12, 0.95));
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(245,197,66,0.28);
+    }
+
+    .winner-card .trophy { font-size: 46px; margin-bottom: 6px; }
+    .winner-card .w-label { font-size: 12px; color: var(--gold); font-weight: 700; }
+    .winner-card .w-name { font-size: 22px; font-weight: 800; color: #fff; margin: 6px 0; }
+    .winner-card .w-fortune {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #fde68a;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(245,197,66,0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .winner-card .w-timer { font-size: 11px; color: #94a3b8; margin-top: 12px; }
+
+    /* Streamer control panel */
+    #control-panel {
+      width: 320px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+      flex-shrink: 0;
+    }
+
+    body.live-mode #control-panel, body.clean-view #control-panel { display: none !important; }
+
+    #panel-toggle { display: none; }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .panel-header h2 { font-size: 14px; font-weight: 800; color: var(--gold); }
+
+    .status-pill {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(46, 213, 115, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(46, 213, 115, 0.35);
+      font-weight: 700;
+    }
+
+    .section-box {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--silver);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-gold { background: linear-gradient(135deg, #f5c542, #d99b16); color: #111; border-color: #fde68a; }
+    .btn-gold:hover { filter: brightness(1.08); }
+    .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); border-color: #fca5a5; }
+
+    .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    #ws-status { font-size: 11px; color: #94a3b8; line-height: 1.5; }
+
+    #clean-hint {
+      position: fixed;
+      bottom: 112px;
+      right: 12px;
+      background: rgba(15, 20, 32, 0.85);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      display: none;
+      cursor: pointer;
+      z-index: 40;
+      font-family: inherit;
+    }
+
+    body.clean-view #clean-hint { display: block; }
+    body.live-mode #clean-hint { display: none !important; }
+
+    /* Phone layout: stage fills the screen, control panel becomes a slide-in drawer */
+    @media (max-width: 820px) {
+      body { padding: 0; gap: 0; }
+      #stage-wrap {
+        width: min(100vw, calc(100dvh * 900 / 1400));
+        height: auto;
+        max-height: none;
+        aspect-ratio: 900 / 1400;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      #control-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(86vw, 330px);
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        z-index: 60;
+        transform: translateX(105%);
+        transition: transform 0.28s ease;
+      }
+      body.panel-open #control-panel { transform: none; }
+      #panel-toggle {
+        display: flex;
+        position: absolute;
+        right: 10px;
+        top: 57%;
+        z-index: 61;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: rgba(16, 20, 36, 0.85);
+        color: #fff;
+        font-size: 21px;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+      }
+      body.live-mode #panel-toggle, body.clean-view #panel-toggle { display: none !important; }
+
+      .hud-topleft { top: 8px; left: 8px; gap: 5px; }
+      .live-pill { font-size: 10.5px; padding: 3px 8px; }
+      .view-chip { font-size: 10px; padding: 3px 7px; }
+      .medal-chip { font-size: 9.5px; min-width: 94px; padding: 2px 8px 2px 3px; gap: 5px; }
+      .medal-chip .medal { font-size: 13px; }
+      .medal-chip .mc-m { font-size: 10.5px; }
+      .title-banner { top: 7px; max-width: 41%; }
+      .tb-main { padding: 4px 8px 5px; gap: 6px; border-radius: 10px; border-width: 2px; }
+      .tb-main h1 { font-size: 10.5px; white-space: normal; line-height: 1.3; }
+      .tb-main .flag { width: 22px; height: 15px; }
+      .tb-garland { font-size: 9px; bottom: -6px; }
+      .tb-ribbon { font-size: 8.5px; padding: 2px 10px; margin-top: 5px; }
+      .tb-sub { font-size: 8px; }
+      #gift-ticker { top: 11.5%; }
+      .tick-half { font-size: 11px; line-height: 1.3; padding: 1px 0; }
+      #event-banner { top: 15%; min-width: 0; max-width: 78%; padding: 6px 11px; border-radius: 11px; border-width: 1px; }
+      #event-banner .ev-title { font-size: 11px; }
+      #event-banner .ev-desc { font-size: 9.5px; }
+      #height-board { top: 8px; right: 6px; width: 80px; padding: 5px 6px; border-radius: 11px; border-width: 1px; }
+      #height-board .hb-title { font-size: 8.5px; margin-bottom: 4px; }
+      .hb-row { font-size: 8.5px; padding: 1.5px 2px; }
+      .hb-pct { font-size: 9px; }
+      #gift-popup { bottom: 128px; min-width: 0; padding: 6px 9px 6px 7px; border-radius: 12px; }
+      #gift-popup .gp-icon { font-size: 26px; }
+      #gift-popup .gp-line1 { font-size: 11px; }
+      #gift-popup .gp-line2 { font-size: 9px; }
+      #gift-popup .gp-count { font-size: 14px; }
+      #troll-toast { top: 45%; right: 8px; padding: 4px 9px 4px 6px; max-width: 150px; }
+      #troll-toast .tt-ic { font-size: 13px; }
+      #troll-toast .tt-title { font-size: 9.5px; }
+      #troll-toast .tt-desc { font-size: 8px; }
+      #comment-feed { left: 8px; bottom: 56px; width: 168px; gap: 5px; }
+      .cf-ava { width: 22px; height: 22px; font-size: 10px; }
+      .cf-name, .cf-msg { font-size: 9px; }
+      #chat-bar { left: 8px; bottom: 8px; gap: 5px; }
+      .cb-main { width: 168px; padding: 5px 9px; gap: 6px; }
+      .cb-main .cb-ic { font-size: 12px; }
+      .cb-main .cb-ph { font-size: 10px; }
+      .cb-gift { width: 30px; height: 30px; font-size: 15px; border-radius: 9px; }
+      #winner-card { right: 8px; bottom: 8px; width: 104px; padding: 5px 5px 7px; border-radius: 12px; }
+      .wc-head { font-size: 10px; }
+      .wc-face { width: 48px; height: 48px; }
+      .wc-band { top: 6px; height: 9px; }
+      .wc-initial { font-size: 19px; margin-top: 8px; }
+      .wc-crown { font-size: 13px; top: -12px; }
+      .wc-laurel { font-size: 15px; margin-top: 13px; }
+      .wc-ribbon { font-size: 9.5px; min-width: 66px; padding: 1.5px 9px; }
+      .wc-pct { font-size: 17px; }
+      .climber-tag { font-size: 8.5px; padding: 1px 5px; border-radius: 5px; }
+      .climber-tag .tag-crown { font-size: 11px; top: -11px; }
+      .hud-bottom { bottom: 66px; left: 46%; right: auto; transform: translateX(-50%); width: 190px; }
+      .guide-grid { padding: 5px 4px; gap: 4px; border-radius: 11px; border-width: 1px; }
+      .guide-item { font-size: 8px; }
+      .guide-item .ic { font-size: 14px; }
+      .guide-item strong { font-size: 8.5px; }
+      .guide-item .sub-my { font-size: 7.5px; }
+      .winner-card { width: 82%; padding: 15px 12px; border-radius: 16px; }
+      .winner-card .trophy { font-size: 34px; margin-bottom: 3px; }
+      .winner-card .w-name { font-size: 17px; }
+      .winner-card .w-fortune { font-size: 11px; padding: 8px 10px; }
+      #clean-hint { bottom: 84px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="game-canvas" width="900" height="1400"></canvas>
+    <div id="label-layer"></div>
+
+    <div class="hud-topleft">
+      <div class="live-row">
+        <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+        <div class="view-chip">👁 <span id="viewer-count">0</span></div>
+      </div>
+      <div class="medal-list" id="top3-bar">
+        <div class="medal-chip first"><span class="medal">🥇</span><span class="mc-name">ပွဲစတော့မယ်…</span></div>
+      </div>
+    </div>
+
+    <div class="title-banner">
+      <div class="tb-main">
+        <span class="flag"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="6.7" fill="#FECB00"/><rect y="6.7" width="30" height="6.7" fill="#34B233"/><rect y="13.3" width="30" height="6.7" fill="#EA2839"/><polygon fill="#ffffff" points="15,3.6 16.9,8.9 22.5,9 18.1,12.4 19.6,17.8 15,14.7 10.4,17.8 11.9,12.4 7.5,9 13.1,8.9"/></svg></span>
+        <h1>မြန်မာ့ရိုးရာ ချောတိုင်တက်ပွဲ 2D</h1>
+        <span class="flag"><svg viewBox="0 0 30 20" preserveAspectRatio="none"><rect width="30" height="6.7" fill="#FECB00"/><rect y="6.7" width="30" height="6.7" fill="#34B233"/><rect y="13.3" width="30" height="6.7" fill="#EA2839"/><polygon fill="#ffffff" points="15,3.6 16.9,8.9 22.5,9 18.1,12.4 19.6,17.8 15,14.7 10.4,17.8 11.9,12.4 7.5,9 13.1,8.9"/></svg></span>
+        <span class="tb-garland left">🌸🌿🌺</span>
+        <span class="tb-garland right">🌺🌿🌸</span>
+      </div>
+      <div class="tb-ribbon">✦ Live ပြိုင်ပွဲ ✦</div>
+      <div class="tb-sub" id="champion-line">ချန်ပီယံ — ဆုအိတ် အရင် ဆွတ်ခူးသူ</div>
+    </div>
+
+    <div id="gift-ticker" aria-hidden="true">
+      <div class="tick-track">
+        <span class="tick-half">🌹 နှင်းဆီ = Turbo အမြန်တက် 🚀 • 🍦 ရေခဲမုန့် = ခေါင်းဆောင်ကို ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = အကြီးစား အရှိန်တင် • ❤️ Like + Comment = ကိုယ့်လူကို အားပေး ✦ 🌹 နှင်းဆီ = Turbo အမြန်တက် 🚀 • 🍦 ရေခဲမုန့် = ခေါင်းဆောင်ကို ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = အကြီးစား အရှိန်တင် • ❤️ Like + Comment = ကိုယ့်လူကို အားပေး ✦ </span>
+        <span class="tick-half">🌹 နှင်းဆီ = Turbo အမြန်တက် 🚀 • 🍦 ရေခဲမုန့် = ခေါင်းဆောင်ကို ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = အကြီးစား အရှိန်တင် • ❤️ Like + Comment = ကိုယ့်လူကို အားပေး ✦ 🌹 နှင်းဆီ = Turbo အမြန်တက် 🚀 • 🍦 ရေခဲမုန့် = ခေါင်းဆောင်ကို ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = အကြီးစား အရှိန်တင် • ❤️ Like + Comment = ကိုယ့်လူကို အားပေး ✦ </span>
+      </div>
+    </div>
+
+    <div id="event-banner">
+      <div class="ev-title" id="ev-title">🛢️ အမဲဆီလောင်း Troll!</div>
+      <div class="ev-desc" id="ev-desc">တိုင်ထိပ်ကလူတွေ လျှောကျကုန်ပြီ!</div>
+    </div>
+
+    <div id="height-board">
+      <div class="hb-title">👑 နိုင်ဆောင် စာရင်း</div>
+      <div id="hb-list"></div>
+    </div>
+
+    <div id="gift-popup">
+      <div class="gp-icon" id="gp-icon">🌹</div>
+      <div class="gp-body">
+        <div class="gp-line1" id="gp-line1">Ko Ko</div>
+        <div class="gp-line2" id="gp-line2">Viewer — နှင်းဆီ</div>
+        <div class="gp-count" id="gp-count">x 1</div>
+      </div>
+    </div>
+
+    <div id="troll-toast">
+      <span class="tt-ic" id="tt-ic">🍦</span>
+      <span class="tt-body"><span class="tt-title" id="tt-title">ဆီလောင်း Troll!</span><span class="tt-desc" id="tt-desc"></span></span>
+    </div>
+
+    <div id="comment-feed"></div>
+
+    <div id="chat-bar">
+      <div class="cb-main">
+        <span class="cb-ic">💬</span>
+        <span class="cb-ph">Type a message...</span>
+        <span class="cb-ic">😊</span>
+      </div>
+      <div class="cb-gift">🎁</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="guide-grid">
+        <div class="guide-item"><span class="ic">🌹</span><strong>Rose</strong><span class="sub-my">(နှင်းဆီ)</span></div>
+        <div class="guide-item"><span class="ic">🍦</span><strong>Ice Cream</strong><span class="sub-my">(ရေခဲမုန့်)</span></div>
+        <div class="guide-item"><span class="ic">🍩</span><strong>Donut</strong><span class="sub-my">(ဒိုးနပ်)</span></div>
+        <div class="guide-item"><span class="ic">🚀</span><strong>Rocket</strong><span class="sub-my">(ဒုံးပျံ)</span></div>
+      </div>
+    </div>
+
+    <div id="winner-card">
+      <div class="wc-head">🏆 <span id="wc-title">အနိုင်ရရှိသူ</span></div>
+      <div class="wc-medal">
+        <span class="wc-laurel l">🌿</span>
+        <div class="wc-face">
+          <span class="wc-crown">👑</span>
+          <span class="wc-band" id="wc-band"></span>
+          <span class="wc-initial" id="wc-initial">K</span>
+        </div>
+        <span class="wc-laurel r">🌿</span>
+      </div>
+      <div class="wc-ribbon" id="wc-name">Ko Ko</div>
+      <div class="wc-pct" id="wc-pct">0%</div>
+    </div>
+
+    <div id="winner-overlay">
+      <div class="winner-card">
+        <div class="trophy">🏆🚩</div>
+        <div class="w-label">🏆 ချန်ပီယံ — ဆုအိတ် ဆွတ်ခူးသူ!</div>
+        <div class="w-name" id="winner-name">Mg Mg</div>
+        <div class="w-fortune" id="winner-fortune">၂၀၂၇ မှာ အခက်အခဲတွေအားလုံးကို ကျော်ဖြတ်ပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!</div>
+        <div class="w-timer" id="winner-timer">နောက်တစ်ပွဲ စတင်ရန် 6 စက္ကန့်...</div>
+      </div>
+    </div>
+
+    <button id="panel-toggle" aria-label="Control panel" onclick="document.body.classList.toggle('panel-open')">⚙️</button>
+  </div>
+
+  <aside id="control-panel">
+    <div class="panel-header">
+      <h2>🎮 LIVE Studio Control</h2>
+      <span class="status-pill" id="model-badge">2D Mocap</span>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">1. TikTok LIVE Studio Link</div>
+      <button class="btn btn-gold" id="btn-copy-live">📋 Copy LIVE Link (?live=1)</button>
+      <button class="btn" id="btn-clean-view">👁️ Clean View (H)</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">2. Test TikTok Events</div>
+      <div class="btn-grid">
+        <button class="btn" id="btn-join">💬 Join (C)</button>
+        <button class="btn" id="btn-like">❤️ Like (Space)</button>
+        <button class="btn" id="btn-rose">🌹 Rose Turbo (R)</button>
+        <button class="btn" id="btn-oil">🍦 ဆီလောင်း (T)</button>
+        <button class="btn" id="btn-water">🍩 ရေပက် (W)</button>
+        <button class="btn" id="btn-win">🏆 Force Win (QA)</button>
+      </div>
+      <button class="btn btn-red" id="btn-rocket">🚀 မဟာဒုံးကျည်တက် (G)</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">3. Settings</div>
+      <label class="toggle-row">
+        <span>Auto-Demo (အလိုအလျောက်စမ်း)</span>
+        <input type="checkbox" id="chk-demo" checked />
+      </label>
+      <label class="toggle-row">
+        <span>အသံဖွင့်မယ် (Web Audio)</span>
+        <input type="checkbox" id="chk-sound" checked />
+      </label>
+      <div id="ws-status">LIVE ချိတ်ရန်: window.addEvent({type:'gift', gift:'rose', user:'name'}) သို့မဟုတ် window.triggerTikTokEvent('rose','name') ကို bridge က ခေါ်နိုင်သည်။</div>
+      <button class="btn" id="btn-reset">🔄 ပွဲအသစ်ပြန်စမယ်</button>
+    </div>
+  </aside>
+
+  <button id="clean-hint">Control ပြန်ဖွင့်ရန် (H)</button>
+
+  <script>
+    'use strict';
+    // ================= Pose data (baked mocap, pole-relative) =================
+    const POSES = {"meta":{"hipToFoot":429.7,"winGrabFrame":50,"winMinRelY":-491.4,"poleHW":40},"takes":{"climb":{"fps":24,"frames":[[91,-292,104,-306,107,-305,110,-305,102,-306,103,-306,104,-307,132,-295,125,-297,96,-276,93,-277,139,-218,128,-194,37,-204,34,-175,-17,-278,-9,-254,-39,-296,-8,-277,-25,-307,-11,-289,-30,-301,-8,-279,142,1,134,0,14,85,27,91,44,249,49,243,61,272,65,266,-25,272,-14,270],[89,-281,102,-296,105,-296,109,-295,100,-296,102,-297,103,-297,131,-287,125,-288,96,-266,93,-267,138,-208,130,-180,33,-199,33,-163,-24,-275,-4,-243,-43,-294,8,-269,-29,-304,0,-280,-35,-297,2,-270,143,14,135,15,14,100,28,108,44,265,47,264,62,289,63,286,-25,287,-17,289],[89,-276,101,-291,104,-291,108,-290,99,-291,101,-292,102,-292,130,-282,124,-284,95,-261,92,-262,138,-203,130,-173,30,-196,31,-158,-28,-273,2,-240,-44,-294,20,-267,-30,-302,10,-278,-37,-294,12,-267,143,20,136,21,15,107,29,117,44,274,46,274,61,298,61,297,-25,294,-19,298],[88,-274,101,-288,104,-288,107,-288,98,-289,100,-289,101,-290,130,-280,123,-282,95,-258,92,-259,139,-200,128,-170,29,-193,30,-156,-30,-272,6,-240,-43,-293,25,-267,-29,-300,15,-278,-35,-293,17,-267,143,21,135,23,17,109,29,120,44,276,45,277,61,301,60,300,-25,297,-20,300],[88,-272,100,-286,103,-286,107,-286,98,-287,99,-287,100,-288,129,-278,123,-280,95,-256,91,-258,139,-198,126,-167,29,-190,29,-154,-31,-271,8,-239,-41,-291,25,-266,-28,-298,15,-277,-33,-290,16,-267,143,22,134,23,18,110,30,122,44,277,45,279,61,302,60,302,-24,297,-20,301],[88,-271,100,-284,103,-284,107,-284,97,-285,98,-285,99,-286,130,-276,122,-278,95,-254,91,-256,140,-194,124,-165,30,-187,29,-152,-33,-268,7,-237,-41,-289,20,-264,-28,-296,12,-275,-31,-288,12,-265,144,23,133,24,18,109,30,123,44,277,45,281,60,302,60,304,-24,297,-20,302],[87,-270,99,-283,103,-283,107,-282,97,-284,98,-284,99,-285,130,-275,122,-277,95,-252,91,-254,141,-192,122,-162,31,-186,28,-150,-34,-267,4,-236,-42,-287,14,-262,-29,-294,8,-274,-30,-287,7,-264,144,24,132,25,18,105,30,122,44,274,44,281,60,299,59,305,-24,295,-20,302],[87,-269,99,-283,103,-283,107,-282,97,-284,98,-284,99,-285,130,-274,122,-276,95,-252,91,-254,142,-190,121,-162,32,-185,28,-148,-35,-265,0,-235,-43,-286,8,-260,-30,-293,3,-272,-29,-286,2,-262,145,25,131,26,18,97,30,119,43,267,44,278,59,292,59,303,-24,290,-17,300],[87,-271,99,-284,102,-284,107,-283,96,-285,97,-286,98,-286,130,-275,122,-277,95,-253,91,-255,143,-190,120,-163,33,-185,29,-147,-35,-265,-3,-233,-43,-286,1,-257,-30,-293,-2,-270,-29,-285,-2,-260,145,24,129,26,17,83,30,114,43,252,44,273,58,277,59,298,-24,278,-11,297],[87,-273,99,-287,102,-287,107,-286,96,-288,97,-288,98,-289,130,-278,121,-279,95,-256,90,-258,144,-191,120,-166,34,-185,29,-149,-34,-264,-8,-232,-42,-285,-6,-253,-29,-292,-8,-266,-29,-284,-7,-257,145,22,128,25,15,63,31,109,42,232,45,266,57,255,58,290,-24,262,0,295],[87,-277,99,-292,102,-291,106,-290,96,-292,97,-292,98,-293,130,-281,121,-283,95,-260,90,-261,145,-193,119,-172,35,-184,30,-152,-33,-262,-15,-232,-41,-283,-17,-250,-28,-291,-16,-263,-30,-283,-15,-255,145,19,127,24,13,42,31,108,41,209,47,263,56,231,59,285,-24,243,13,297],[86,-281,99,-296,102,-296,106,-295,96,-297,97,-297,98,-297,130,-286,121,-287,94,-264,90,-265,146,-196,118,-179,36,-184,30,-159,-31,-260,-21,-234,-41,-281,-27,-251,-29,-289,-24,-263,-32,-281,-22,-255,144,15,127,21,10,21,33,114,40,189,49,268,56,211,60,286,-24,224,22,303],[86,-284,98,-300,102,-300,106,-299,95,-301,96,-301,97,-301,130,-290,120,-292,94,-268,89,-269,146,-199,117,-188,36,-184,30,-168,-29,-258,-26,-239,-42,-279,-34,-258,-30,-287,-30,-269,-34,-279,-28,-261,143,11,126,18,7,4,35,124,39,174,52,275,56,196,62,293,-26,207,25,308],[85,-287,98,-303,101,-303,105,-302,95,-304,96,-304,97,-304,129,-293,120,-296,93,-270,89,-272,147,-201,115,-196,37,-183,28,-178,-28,-257,-29,-247,-42,-278,-37,-270,-31,-287,-33,-278,-36,-277,-31,-269,141,8,124,15,4,-6,39,133,39,165,54,283,55,188,64,301,-28,195,24,312],[85,-288,97,-304,100,-304,104,-303,94,-305,95,-306,96,-306,128,-295,119,-298,93,-272,88,-274,148,-203,113,-201,37,-182,27,-187,-28,-257,-30,-255,-42,-279,-36,-281,-32,-287,-34,-288,-36,-277,-31,-278,140,6,122,12,2,-10,42,139,38,161,55,287,55,185,65,307,-31,189,22,314],[84,-289,96,-305,100,-304,103,-304,93,-306,95,-306,96,-307,128,-296,118,-299,92,-273,88,-275,149,-203,109,-205,38,-181,25,-193,-29,-256,-30,-260,-40,-280,-35,-288,-32,-287,-33,-295,-35,-277,-30,-284,140,5,120,11,0,-10,45,142,37,161,56,290,55,185,66,311,-33,189,21,315],[84,-289,96,-304,99,-304,103,-304,93,-305,94,-306,95,-307,127,-296,118,-299,92,-273,87,-275,150,-203,107,-206,38,-179,24,-195,-30,-256,-30,-262,-39,-280,-33,-291,-31,-287,-31,-298,-33,-276,-29,-286,139,5,117,10,-1,-6,46,143,37,164,56,292,54,188,66,313,-34,193,21,314],[83,-289,95,-303,99,-303,102,-303,93,-305,94,-305,95,-306,127,-295,118,-299,91,-273,87,-274,151,-201,105,-205,38,-176,23,-194,-32,-255,-30,-262,-39,-279,-32,-291,-31,-285,-29,-298,-31,-275,-27,-286,138,7,113,12,-2,-2,46,143,36,168,56,293,54,192,65,313,-35,197,21,314],[83,-288,95,-302,98,-302,102,-302,93,-303,94,-304,96,-305,127,-294,118,-297,91,-272,87,-273,151,-198,104,-203,37,-174,23,-192,-33,-254,-30,-260,-39,-278,-30,-289,-31,-284,-27,-297,-30,-274,-26,-285,138,10,110,14,-2,2,44,141,36,171,56,293,53,195,64,312,-35,200,21,314],[83,-286,96,-300,99,-300,102,-300,94,-301,95,-302,97,-303,127,-292,119,-295,91,-270,87,-272,151,-195,104,-200,37,-171,22,-189,-34,-253,-28,-258,-40,-277,-28,-287,-32,-283,-26,-294,-29,-273,-25,-282,137,13,109,18,-3,5,41,139,36,174,55,293,53,198,63,310,-35,203,19,315],[84,-285,97,-299,99,-299,103,-298,95,-300,97,-300,99,-301,127,-290,120,-293,91,-268,87,-270,150,-192,104,-197,36,-168,22,-184,-34,-252,-26,-255,-40,-276,-25,-284,-32,-282,-23,-290,-29,-272,-22,-279,137,17,108,22,-4,9,39,138,36,176,55,294,52,201,61,311,-35,205,17,315],[84,-284,98,-298,100,-298,104,-297,96,-299,98,-299,100,-300,127,-288,122,-291,91,-267,87,-269,148,-190,104,-194,35,-165,23,-179,-34,-250,-23,-252,-40,-275,-22,-281,-31,-280,-20,-287,-29,-271,-19,-275,136,20,108,26,-6,13,37,140,35,179,55,295,52,203,60,312,-35,207,16,314],[85,-284,99,-298,102,-298,105,-297,98,-299,100,-299,102,-300,128,-288,123,-290,91,-267,88,-269,146,-190,104,-192,34,-163,23,-175,-34,-248,-21,-249,-40,-273,-19,-278,-31,-278,-17,-284,-28,-269,-16,-272,134,21,108,27,-8,18,36,143,35,180,54,296,51,205,60,314,-35,209,15,314],[86,-287,100,-300,103,-300,106,-299,99,-301,101,-301,103,-301,128,-289,123,-290,91,-270,88,-271,144,-191,103,-192,34,-161,23,-172,-33,-246,-18,-246,-40,-272,-17,-275,-30,-276,-14,-281,-28,-267,-14,-270,133,22,108,28,-11,23,36,143,35,182,54,295,51,206,59,314,-34,211,14,312],[87,-292,101,-305,104,-304,106,-303,100,-305,102,-305,104,-305,128,-292,123,-293,91,-274,88,-276,142,-195,102,-195,33,-161,23,-171,-33,-245,-17,-244,-40,-271,-15,-273,-30,-275,-13,-279,-27,-266,-13,-268,132,20,109,26,-14,26,36,140,36,183,53,290,51,207,59,310,-34,213,12,308],[87,-299,101,-311,104,-310,107,-309,100,-311,102,-311,104,-311,128,-297,123,-298,90,-281,88,-282,139,-201,101,-198,33,-161,24,-169,-33,-243,-16,-240,-39,-270,-14,-270,-30,-274,-13,-276,-27,-264,-12,-264,131,16,109,21,-17,30,36,132,36,184,52,281,51,208,58,302,-33,214,9,300],[87,-306,101,-318,104,-317,107,-316,100,-318,102,-318,104,-318,128,-303,123,-305,90,-288,87,-289,137,-210,102,-203,33,-162,26,-168,-33,-242,-16,-236,-39,-269,-14,-266,-30,-273,-13,-272,-27,-263,-12,-261,130,9,110,14,-19,33,36,121,36,186,51,268,51,208,58,290,-33,214,6,291],[87,-313,101,-325,104,-324,107,-323,100,-325,102,-325,104,-324,127,-311,122,-312,89,-296,87,-297,135,-218,103,-209,34,-164,29,-167,-33,-241,-16,-233,-39,-268,-12,-262,-30,-273,-12,-269,-28,-262,-11,-257,130,1,112,5,-20,35,36,109,36,188,51,254,50,211,60,275,-32,215,4,280],[86,-320,101,-331,104,-331,107,-330,100,-331,102,-331,104,-331,127,-318,122,-319,88,-303,86,-304,133,-226,106,-214,36,-165,32,-167,-33,-240,-14,-231,-40,-267,-10,-260,-31,-272,-10,-266,-29,-261,-9,-255,130,-7,116,-4,-20,37,35,96,36,191,53,238,51,214,65,260,-32,216,4,268],[86,-326,101,-337,104,-336,106,-336,100,-337,102,-337,103,-337,126,-324,122,-325,88,-309,86,-310,131,-233,110,-220,37,-167,35,-167,-34,-240,-12,-229,-40,-266,-7,-258,-31,-271,-7,-265,-30,-261,-7,-254,130,-15,121,-13,-19,38,34,80,35,194,56,221,51,218,71,243,-32,217,5,251],[86,-330,101,-342,103,-341,106,-341,100,-342,101,-342,103,-342,126,-329,122,-330,88,-314,86,-314,129,-239,114,-225,38,-169,37,-170,-33,-239,-11,-230,-41,-264,-7,-259,-31,-269,-7,-266,-30,-260,-7,-255,130,-22,126,-21,-18,39,33,64,35,196,60,202,52,221,76,224,-32,218,6,232],[86,-334,101,-346,103,-345,106,-345,99,-346,101,-346,103,-346,125,-333,121,-334,87,-318,85,-318,128,-243,117,-231,40,-170,38,-176,-32,-238,-12,-233,-40,-260,-11,-263,-30,-267,-11,-270,-31,-258,-10,-259,130,-28,129,-30,-16,39,31,49,34,199,64,184,52,223,80,207,-32,219,6,214],[85,-337,100,-349,102,-349,105,-348,99,-350,101,-350,102,-349,124,-337,121,-337,87,-321,85,-321,126,-248,119,-237,42,-170,38,-185,-31,-236,-15,-239,-39,-256,-18,-270,-29,-263,-18,-278,-31,-256,-16,-266,130,-33,130,-37,-14,40,30,38,34,201,66,171,52,224,82,193,-33,220,6,199],[85,-339,99,-352,101,-351,104,-350,98,-352,100,-352,102,-352,123,-340,120,-340,87,-323,85,-323,124,-251,120,-242,44,-171,38,-195,-30,-234,-17,-246,-39,-252,-23,-278,-29,-259,-24,-285,-30,-254,-20,-272,129,-37,131,-42,-12,41,29,32,33,202,66,162,51,225,81,185,-33,221,5,188],[83,-341,97,-353,100,-352,102,-352,97,-354,99,-353,101,-353,122,-341,119,-342,86,-324,84,-324,122,-253,121,-245,46,-171,40,-204,-29,-233,-17,-250,-38,-248,-25,-282,-28,-256,-25,-288,-30,-251,-22,-275,128,-40,131,-46,-10,41,29,31,33,204,64,159,50,226,78,182,-34,221,2,181],[82,-341,96,-353,98,-353,100,-352,95,-354,97,-354,99,-354,120,-342,118,-343,85,-324,83,-325,120,-255,121,-247,47,-171,43,-209,-28,-231,-15,-252,-38,-246,-23,-283,-28,-253,-23,-287,-30,-249,-20,-274,127,-42,131,-47,-9,42,29,33,33,205,60,160,49,227,74,183,-35,222,-3,179],[81,-340,94,-353,96,-352,99,-352,93,-354,96,-353,98,-353,119,-341,117,-342,84,-324,82,-324,119,-255,122,-248,47,-171,46,-208,-28,-229,-14,-250,-39,-244,-20,-279,-28,-251,-19,-283,-30,-247,-17,-270,126,-43,131,-47,-9,43,28,36,32,206,55,164,49,228,69,186,-35,223,-7,182],[80,-339,93,-351,95,-351,98,-350,92,-352,94,-352,97,-352,118,-340,116,-341,83,-322,81,-323,118,-254,122,-247,47,-170,48,-201,-28,-227,-13,-242,-39,-242,-18,-268,-28,-249,-17,-271,-30,-244,-15,-262,126,-42,131,-46,-9,44,28,39,32,208,51,167,49,230,66,189,-36,224,-12,187],[79,-337,92,-348,94,-348,97,-348,91,-349,94,-349,96,-349,118,-337,115,-339,82,-320,81,-321,117,-252,121,-245,47,-168,49,-191,-27,-225,-13,-231,-39,-240,-17,-252,-28,-247,-16,-257,-30,-242,-14,-251,125,-40,130,-44,-9,45,27,42,31,210,48,171,48,231,63,193,-36,226,-15,191],[78,-334,91,-345,94,-344,96,-344,91,-345,93,-345,95,-345,117,-334,114,-335,82,-317,80,-318,117,-249,120,-241,47,-166,48,-183,-26,-223,-14,-221,-38,-238,-17,-241,-27,-245,-16,-247,-30,-241,-14,-242,125,-38,129,-41,-9,47,26,45,30,212,47,175,48,233,62,198,-36,228,-16,194],[78,-330,91,-341,94,-340,96,-340,91,-341,93,-341,95,-341,117,-329,114,-331,82,-314,80,-315,117,-246,118,-237,46,-166,45,-178,-25,-223,-16,-217,-38,-237,-19,-235,-27,-245,-18,-242,-30,-241,-16,-238,124,-35,128,-38,-9,49,24,48,29,213,46,179,48,234,61,203,-36,229,-17,197],[78,-326,92,-337,94,-337,97,-336,91,-338,93,-338,95,-338,117,-325,114,-328,82,-310,80,-311,117,-243,116,-233,46,-168,42,-176,-23,-226,-18,-219,-38,-239,-22,-235,-27,-248,-21,-243,-31,-244,-18,-239,124,-32,125,-36,-9,51,23,51,29,215,46,184,47,236,61,208,-35,230,-18,201],[79,-323,92,-335,95,-334,97,-334,91,-336,93,-336,95,-336,118,-322,114,-325,82,-308,80,-309,119,-241,114,-230,44,-175,38,-179,-21,-235,-20,-227,-38,-247,-26,-242,-27,-258,-25,-251,-31,-254,-21,-247,124,-30,123,-34,-8,52,21,53,29,215,45,188,47,237,60,212,-35,231,-18,205],[79,-322,93,-334,95,-333,98,-332,92,-335,93,-335,95,-335,119,-321,114,-324,83,-306,81,-307,121,-241,113,-229,41,-188,34,-186,-19,-251,-21,-241,-38,-262,-29,-257,-27,-275,-27,-268,-33,-271,-22,-262,125,-30,121,-34,-7,53,19,54,29,215,44,192,47,237,59,216,-35,233,-19,212],[80,-320,93,-332,96,-332,99,-331,91,-333,93,-333,94,-333,120,-319,114,-323,84,-304,81,-306,124,-241,112,-227,37,-203,29,-194,-18,-270,-22,-259,-39,-283,-29,-277,-27,-296,-28,-288,-34,-292,-22,-281,126,-29,120,-32,-4,54,17,56,29,216,42,198,48,239,58,221,-35,236,-20,220],[79,-315,93,-328,96,-327,99,-327,91,-329,92,-329,93,-329,120,-316,113,-319,84,-299,81,-301,125,-239,113,-220,31,-214,25,-196,-21,-286,-22,-270,-43,-301,-27,-290,-30,-314,-27,-302,-37,-308,-22,-294,128,-24,120,-26,-1,60,15,63,30,221,40,209,48,245,56,232,-35,244,-23,235],[78,-305,91,-319,94,-318,98,-318,89,-319,91,-319,92,-320,119,-308,113,-310,84,-289,81,-290,126,-231,116,-207,25,-217,22,-188,-29,-291,-21,-266,-51,-309,-20,-290,-36,-320,-23,-302,-42,-314,-20,-292,130,-12,121,-13,1,73,14,78,31,236,36,230,49,259,53,253,-35,260,-27,258]],"vis":[[100,100,100,100,100,100,100,100,100,100,100,100,100,97,7,97,29,98,47,97,45,95,44,100,100,83,13,88,40,91,59,91,54],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,8,98,29,98,45,97,44,95,43,100,100,80,12,85,37,90,56,89,51],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,9,98,30,98,45,98,44,96,42,100,100,76,11,83,34,89,52,88,47],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,11,98,32,98,45,98,44,96,42,100,100,73,11,80,31,88,49,86,44],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,13,98,34,98,46,98,45,96,43,100,100,71,10,78,29,87,47,85,42],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,14,98,35,98,46,98,45,96,42,100,100,70,10,78,27,87,45,85,41],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,14,98,34,98,45,98,43,95,41,100,100,70,9,78,26,87,44,85,39],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,14,98,33,98,43,97,42,95,39,100,100,71,10,78,25,87,44,85,39],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,14,98,32,97,41,97,40,95,38,100,100,73,10,79,26,88,45,86,41],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,16,98,34,98,42,97,41,95,38,100,100,74,12,81,28,89,46,87,43],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,17,98,35,97,44,97,42,94,39,100,100,77,15,82,31,90,49,88,46],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,16,98,35,97,43,97,42,94,39,100,100,78,16,83,34,90,50,89,48],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,16,97,35,97,44,97,43,94,39,100,100,80,17,84,37,91,52,89,51],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,15,97,33,97,42,97,41,94,37,100,100,82,19,86,40,92,54,90,54],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,15,97,31,97,40,97,39,93,35,100,100,83,20,86,44,92,57,91,57],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,14,97,29,97,37,96,36,93,33,100,100,84,21,87,47,92,59,92,60],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,13,97,27,97,36,96,35,93,32,100,100,86,22,88,50,93,61,92,63],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,13,96,25,96,33,96,32,91,29,100,100,87,22,89,51,92,62,93,63],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,12,96,24,96,32,95,31,91,28,100,100,88,22,89,52,93,63,93,65],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,12,95,22,95,30,94,29,89,26,100,100,88,22,89,52,93,62,93,65],[100,100,100,100,100,100,100,100,100,100,100,100,100,95,11,95,21,95,29,94,28,89,25,100,100,89,22,90,53,93,63,94,67],[100,100,100,100,100,100,100,100,100,100,100,100,100,95,11,95,21,95,29,94,28,89,25,100,100,89,22,90,53,93,63,94,67],[100,100,100,100,100,100,100,100,100,100,100,100,100,95,11,95,20,95,28,94,28,88,25,100,100,90,22,91,54,93,63,95,68],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,11,95,21,95,30,94,29,89,26,100,100,91,24,91,56,94,64,95,69],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,11,95,21,95,29,94,29,89,25,100,100,92,25,92,57,94,65,95,70],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,11,96,20,95,29,95,28,90,24,100,100,92,26,93,58,94,66,96,71],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,11,96,20,95,28,95,27,90,24,100,100,93,27,93,60,94,67,96,72],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,10,95,18,95,27,94,26,88,23,100,100,93,26,93,59,94,66,96,71],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,10,96,17,95,26,94,25,89,22,100,100,94,27,93,61,94,67,96,73],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,10,96,20,95,29,95,28,90,25,100,100,94,28,94,63,94,69,96,74],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,9,96,23,96,33,95,32,91,29,100,100,95,30,94,65,95,72,96,76],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,9,97,23,96,34,96,33,91,31,100,100,95,30,95,67,95,73,97,78],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,9,97,26,96,39,96,38,92,35,100,100,95,30,95,69,96,75,97,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,9,97,30,97,43,96,42,93,40,100,100,96,31,96,71,96,77,97,80],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,8,97,30,97,45,97,44,93,42,100,100,96,32,96,72,96,78,98,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,7,97,29,97,44,97,42,94,41,100,100,97,30,97,72,97,79,98,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,7,98,31,97,47,97,46,94,45,100,100,97,30,97,73,97,80,98,82],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,7,98,29,97,46,97,44,94,44,100,100,97,29,97,72,97,80,98,82],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,6,98,28,98,44,97,43,95,43,100,100,97,27,97,71,97,80,98,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,6,98,26,98,42,97,41,95,41,100,100,97,26,98,70,97,80,98,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,5,98,24,98,41,97,40,95,40,100,100,98,25,98,69,98,80,99,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,5,98,23,98,39,97,38,95,38,100,100,98,24,98,67,98,78,99,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,5,98,23,98,40,97,39,95,38,100,100,98,23,98,66,98,78,99,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,99,5,98,24,98,41,98,40,95,40,100,100,98,22,98,64,98,76,99,77],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,5,98,25,98,42,98,41,95,40,100,100,97,21,98,61,97,74,98,74],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,5,98,26,98,43,98,42,96,41,100,100,95,20,97,58,97,73,98,72],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,6,98,27,98,43,97,42,95,41,100,100,92,18,93,53,95,68,95,67]],"drive":[0.3,0.371,0.557,0.768,0.914,0.987,1.019,1.051,1.099,1.162,1.223,1.269,1.285,1.267,1.218,1.145,1.059,0.969,0.893,0.846,0.842,0.883,0.966,1.083,1.226,1.376,1.511,1.606,1.65,1.648,1.613,1.557,1.484,1.397,1.298,1.197,1.101,1.02,0.956,0.913,0.898,0.908,0.926,0.901,0.791,0.593,0.397]},"idle":{"fps":24,"frames":[[-113,-268,-108,-284,-105,-284,-103,-283,-118,-287,-124,-290,-130,-292,-119,-284,-152,-297,-118,-253,-131,-258,-118,-204,-219,-211,-62,-135,-157,-132,3,-132,-49,-120,21,-130,-18,-114,18,-149,-20,-134,6,-148,-28,-136,-163,-8,-223,-2,-57,89,-231,165,-62,249,-249,317,-73,280,-258,337,-14,269,-220,373],[-111,-267,-106,-283,-103,-283,-101,-283,-116,-286,-122,-289,-128,-292,-116,-284,-150,-297,-116,-252,-130,-257,-116,-204,-218,-211,-61,-132,-158,-129,3,-128,-49,-116,21,-126,-19,-110,18,-145,-20,-130,7,-144,-28,-132,-162,-8,-221,-1,-55,89,-234,171,-61,249,-255,323,-72,280,-264,343,-13,269,-227,380],[-109,-266,-104,-283,-101,-282,-99,-282,-115,-286,-121,-288,-126,-291,-114,-283,-148,-297,-115,-251,-128,-256,-115,-204,-218,-211,-59,-128,-158,-126,4,-124,-49,-112,22,-122,-19,-106,19,-140,-20,-126,8,-140,-29,-128,-160,-7,-219,0,-54,90,-237,178,-60,249,-260,329,-71,280,-269,349,-12,270,-235,387],[-108,-266,-103,-283,-100,-283,-97,-283,-114,-286,-120,-288,-125,-291,-113,-283,-147,-297,-113,-251,-127,-256,-113,-204,-217,-211,-58,-126,-159,-124,6,-120,-49,-108,23,-117,-20,-103,20,-136,-20,-122,9,-136,-29,-124,-159,-6,-218,1,-52,90,-240,185,-59,250,-266,335,-70,281,-275,355,-11,270,-242,395],[-107,-266,-102,-284,-99,-284,-96,-284,-113,-287,-119,-289,-125,-291,-112,-284,-147,-297,-112,-252,-126,-256,-113,-204,-217,-211,-58,-124,-160,-122,7,-116,-49,-105,23,-113,-20,-99,21,-132,-20,-118,10,-132,-29,-120,-158,-6,-217,1,-52,90,-244,192,-58,250,-272,341,-69,281,-281,361,-10,270,-249,402],[-106,-267,-101,-285,-98,-285,-96,-286,-113,-288,-119,-290,-124,-293,-112,-285,-146,-297,-111,-254,-125,-257,-113,-204,-217,-212,-58,-123,-161,-120,8,-113,-49,-101,24,-110,-21,-95,22,-128,-20,-114,11,-128,-29,-116,-158,-5,-217,2,-51,91,-248,200,-57,251,-278,347,-67,281,-287,367,-9,270,-256,409],[-104,-269,-101,-287,-98,-287,-95,-287,-112,-290,-118,-292,-123,-294,-112,-286,-146,-297,-110,-256,-125,-258,-113,-204,-217,-212,-58,-123,-162,-118,9,-110,-50,-97,25,-107,-21,-91,23,-125,-20,-110,12,-125,-29,-111,-158,-5,-217,2,-52,91,-252,207,-56,251,-284,353,-66,281,-293,373,-8,270,-264,417],[-104,-270,-101,-288,-98,-288,-96,-289,-112,-291,-117,-293,-123,-295,-114,-287,-146,-297,-110,-257,-124,-260,-112,-204,-218,-212,-57,-122,-163,-116,10,-108,-51,-93,26,-104,-22,-87,24,-121,-20,-106,13,-122,-29,-107,-159,-4,-218,3,-52,91,-256,214,-55,251,-290,360,-65,281,-298,379,-8,270,-271,424],[-103,-271,-102,-289,-99,-289,-97,-290,-112,-292,-117,-293,-123,-295,-116,-288,-146,-297,-110,-258,-124,-260,-113,-204,-218,-211,-57,-122,-165,-114,11,-106,-52,-90,27,-101,-23,-83,25,-119,-21,-101,14,-120,-30,-103,-160,-3,-218,4,-52,90,-261,222,-55,251,-296,366,-65,281,-305,385,-8,269,-279,432],[-104,-272,-103,-289,-101,-289,-99,-290,-113,-292,-118,-293,-123,-295,-118,-289,-147,-297,-110,-258,-125,-261,-113,-204,-219,-210,-57,-123,-166,-111,12,-105,-53,-86,28,-98,-25,-79,26,-116,-23,-97,15,-118,-31,-99,-162,-2,-220,5,-53,90,-265,229,-55,251,-303,372,-65,281,-311,391,-8,269,-287,439],[-105,-271,-104,-289,-102,-289,-101,-290,-114,-291,-119,-293,-124,-295,-120,-288,-149,-297,-111,-257,-126,-260,-115,-203,-221,-209,-58,-125,-169,-107,14,-105,-55,-83,30,-97,-27,-76,29,-115,-25,-94,18,-117,-33,-96,-164,-2,-222,6,-55,90,-270,236,-56,251,-311,378,-65,281,-319,397,-9,269,-296,447],[-106,-271,-106,-288,-104,-288,-102,-289,-116,-290,-121,-292,-126,-294,-121,-288,-150,-297,-113,-256,-128,-260,-117,-202,-223,-208,-57,-128,-172,-103,17,-107,-58,-80,33,-100,-30,-72,33,-119,-27,-90,21,-119,-36,-93,-166,-1,-224,7,-56,90,-276,244,-57,251,-319,384,-67,281,-327,403,-11,270,-305,455],[-107,-270,-108,-287,-105,-287,-104,-288,-117,-289,-122,-291,-128,-293,-122,-287,-152,-296,-114,-255,-130,-259,-118,-202,-224,-207,-56,-132,-175,-99,20,-111,-60,-77,37,-107,-32,-69,37,-125,-30,-86,25,-124,-38,-89,-167,0,-226,7,-56,90,-280,251,-58,251,-327,391,-68,281,-336,409,-12,270,-315,462],[-107,-269,-108,-286,-105,-286,-103,-287,-117,-288,-122,-290,-128,-293,-121,-286,-152,-296,-114,-254,-130,-258,-117,-201,-224,-207,-54,-136,-177,-95,22,-116,-62,-74,40,-117,-34,-65,39,-134,-32,-83,28,-130,-40,-86,-167,0,-225,8,-55,90,-283,258,-59,252,-335,396,-69,281,-344,415,-13,271,-324,469],[-105,-268,-106,-285,-104,-285,-102,-286,-115,-287,-120,-289,-126,-292,-119,-285,-150,-295,-111,-253,-127,-257,-114,-201,-221,-206,-51,-138,-179,-90,23,-118,-63,-71,41,-123,-34,-62,40,-140,-32,-79,30,-134,-40,-82,-164,0,-223,8,-53,91,-283,265,-59,252,-341,401,-69,282,-350,419,-13,272,-331,477],[-102,-267,-102,-284,-100,-285,-98,-286,-111,-287,-116,-289,-122,-291,-115,-285,-147,-295,-107,-252,-123,-256,-110,-201,-218,-206,-48,-138,-179,-87,24,-118,-63,-68,41,-125,-34,-58,41,-141,-32,-75,31,-135,-39,-78,-160,1,-220,9,-50,91,-279,270,-57,253,-344,404,-68,282,-355,421,-11,274,-338,483],[-97,-268,-97,-285,-95,-285,-93,-286,-106,-286,-111,-289,-117,-291,-109,-285,-142,-295,-102,-252,-118,-256,-104,-201,-213,-206,-45,-138,-178,-84,25,-115,-62,-64,40,-117,-33,-54,40,-135,-30,-70,31,-132,-38,-74,-155,0,-215,9,-46,92,-271,272,-55,253,-345,402,-65,282,-357,418,-8,274,-341,488],[-92,-269,-92,-285,-90,-286,-88,-286,-101,-287,-107,-289,-112,-291,-103,-285,-138,-295,-97,-253,-113,-257,-98,-201,-208,-206,-42,-138,-176,-81,26,-112,-61,-60,38,-107,-32,-50,39,-127,-29,-66,30,-127,-36,-70,-150,0,-210,8,-43,92,-258,272,-52,252,-341,397,-63,281,-355,412,-4,275,-340,487],[-89,-270,-88,-286,-85,-286,-83,-286,-97,-288,-102,-290,-108,-292,-98,-285,-134,-295,-94,-254,-109,-258,-93,-201,-204,-206,-40,-137,-175,-79,27,-108,-60,-57,36,-98,-31,-46,38,-119,-27,-63,29,-122,-35,-67,-145,-1,-206,7,-40,92,-244,266,-49,252,-334,388,-60,281,-349,402,-1,274,-332,480],[-87,-271,-85,-286,-82,-286,-80,-287,-94,-288,-100,-290,-105,-292,-94,-285,-131,-295,-91,-255,-107,-259,-90,-200,-202,-207,-38,-137,-174,-77,27,-104,-60,-55,36,-95,-30,-43,38,-117,-27,-60,28,-118,-35,-64,-142,-3,-204,5,-39,92,-229,255,-46,252,-322,376,-57,281,-337,390,1,274,-318,467],[-86,-271,-83,-286,-81,-286,-78,-286,-93,-289,-98,-290,-104,-292,-93,-285,-130,-295,-91,-256,-106,-259,-89,-200,-201,-207,-38,-136,-173,-78,28,-103,-60,-55,37,-95,-31,-43,38,-117,-27,-61,28,-118,-35,-65,-141,-4,-203,4,-38,92,-217,239,-45,252,-306,364,-55,281,-322,378,4,273,-300,451],[-86,-271,-83,-286,-80,-286,-78,-286,-93,-288,-99,-290,-104,-292,-92,-285,-130,-295,-91,-255,-106,-259,-89,-199,-202,-207,-39,-136,-171,-80,29,-103,-60,-59,40,-98,-32,-48,39,-120,-28,-66,29,-120,-36,-70,-141,-5,-203,2,-38,92,-209,221,-45,252,-290,352,-54,282,-304,367,5,272,-279,433],[-89,-270,-85,-285,-82,-285,-79,-285,-95,-288,-100,-290,-106,-292,-94,-285,-131,-295,-93,-254,-109,-258,-91,-200,-203,-208,-41,-135,-168,-86,28,-106,-59,-67,41,-102,-31,-58,39,-123,-29,-77,28,-123,-36,-80,-142,-6,-205,1,-39,91,-205,201,-45,252,-274,341,-55,282,-287,357,5,270,-257,414],[-92,-269,-88,-284,-85,-284,-82,-284,-99,-287,-104,-289,-110,-292,-97,-284,-134,-295,-97,-253,-112,-258,-95,-200,-205,-208,-44,-134,-163,-94,25,-111,-56,-79,39,-108,-28,-72,37,-128,-27,-93,26,-128,-34,-94,-145,-6,-207,1,-41,91,-207,185,-47,252,-260,331,-57,282,-271,350,2,269,-237,397],[-97,-268,-93,-284,-90,-283,-87,-283,-103,-287,-108,-289,-114,-291,-102,-283,-138,-295,-102,-252,-116,-257,-100,-201,-207,-208,-47,-133,-157,-106,19,-119,-51,-95,36,-115,-23,-89,33,-134,-22,-109,21,-135,-30,-111,-149,-6,-210,0,-44,91,-212,173,-49,252,-249,323,-60,282,-259,343,-1,269,-220,383],[-102,-267,-97,-282,-94,-282,-91,-282,-107,-286,-113,-288,-119,-290,-106,-282,-142,-295,-106,-251,-120,-256,-105,-201,-209,-209,-51,-132,-152,-119,14,-125,-45,-108,32,-123,-16,-103,29,-141,-16,-123,17,-141,-24,-125,-152,-5,-212,0,-47,91,-217,167,-52,251,-242,319,-63,282,-251,340,-3,270,-212,376],[-104,-266,-100,-281,-97,-281,-95,-281,-110,-285,-115,-287,-121,-290,-110,-282,-144,-295,-109,-250,-123,-255,-110,-201,-211,-209,-54,-132,-149,-129,11,-129,-40,-118,30,-128,-10,-111,26,-146,-11,-132,15,-145,-20,-133,-155,-5,-214,1,-49,91,-222,167,-53,251,-240,320,-65,282,-249,340,-5,271,-212,375]],"vis":[[100,100,100,100,100,100,100,100,100,100,100,100,100,54,99,77,99,79,98,81,98,78,96,100,100,69,95,81,96,68,63,87,94],[100,100,100,100,100,100,100,100,100,100,100,100,100,53,99,75,99,78,98,80,98,76,96,100,100,70,96,81,96,68,62,88,94],[100,100,100,100,100,100,100,100,100,100,100,100,100,53,99,75,99,78,98,79,98,76,95,100,100,72,96,81,96,68,62,88,94],[100,100,100,100,100,100,100,100,100,100,100,100,100,53,99,74,98,77,98,79,98,76,95,100,100,73,96,82,96,68,61,88,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,52,99,73,98,76,97,78,97,74,94,100,100,74,96,81,96,68,60,87,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,99,72,98,76,97,78,97,74,94,100,100,74,95,81,96,67,59,87,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,99,70,98,75,97,77,97,73,93,100,100,74,95,81,96,67,58,87,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,99,70,98,75,97,76,97,72,93,100,100,75,95,81,96,67,58,87,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,50,99,69,98,74,97,76,97,72,93,100,100,76,95,81,96,67,57,87,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,50,99,69,98,74,97,76,97,72,93,100,100,76,95,80,95,66,56,86,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,50,99,69,98,74,96,76,96,72,92,100,100,76,95,80,95,66,55,86,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,99,70,98,75,96,77,96,72,92,100,100,77,95,80,95,65,54,86,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,99,70,98,75,97,77,97,73,93,100,100,77,95,79,95,65,53,85,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,99,70,98,75,97,77,97,73,93,100,100,77,95,79,95,65,53,86,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,99,70,98,75,97,77,97,73,93,100,100,77,94,78,95,64,51,85,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,52,99,71,98,76,97,78,97,73,93,100,100,77,94,78,94,64,51,85,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,52,99,70,98,76,96,77,96,73,92,100,100,76,94,77,94,63,50,84,90],[100,100,100,100,100,100,100,100,100,100,100,100,100,50,99,68,98,74,96,75,96,71,92,100,100,75,93,76,93,62,47,83,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,50,99,66,98,72,96,73,96,69,92,100,100,73,92,74,91,60,45,82,87],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,99,66,98,71,96,73,96,68,92,100,100,72,93,74,91,60,44,81,87],[100,100,100,100,100,100,100,100,100,100,100,100,100,51,98,64,98,70,96,71,96,66,92,100,100,70,92,72,88,59,42,80,85],[100,100,100,100,100,100,100,100,100,100,100,100,100,52,98,63,97,69,96,70,96,65,92,100,100,69,92,71,87,59,41,79,84],[100,100,100,100,100,100,100,100,100,100,100,100,100,52,98,61,97,67,96,68,96,63,92,100,100,67,91,69,85,59,40,77,83],[100,100,100,100,100,100,100,100,100,100,100,100,100,54,98,60,97,66,96,67,96,61,92,100,100,64,90,68,82,58,39,76,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,56,98,60,97,66,96,67,96,61,92,100,100,62,90,66,81,57,39,75,80],[100,100,100,100,100,100,100,100,100,100,100,100,100,57,97,61,98,66,96,67,96,61,92,100,100,61,90,67,81,59,41,75,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,57,97,61,98,66,97,67,97,60,93,100,100,61,90,69,82,62,46,77,82]]},"win":{"fps":24,"frames":[[91,-283,105,-295,110,-293,115,-292,98,-296,97,-296,97,-297,137,-281,111,-288,98,-266,90,-269,174,-192,72,-219,115,-105,-10,-194,16,-151,-11,-298,-8,-160,-10,-322,0,-174,1,-335,7,-173,6,-329,148,6,91,-10,57,117,20,83,54,275,21,228,66,299,37,259,-10,318,-15,284],[90,-285,105,-296,110,-295,115,-294,98,-298,97,-298,97,-298,137,-282,110,-289,97,-267,89,-271,173,-196,72,-218,115,-110,-13,-193,18,-159,-12,-296,-9,-169,-10,-319,0,-184,1,-331,8,-184,6,-324,148,6,91,-11,59,116,21,83,55,274,21,226,66,295,37,255,-4,322,-15,278],[90,-288,105,-299,110,-298,114,-297,98,-300,97,-300,97,-301,136,-284,110,-292,96,-269,89,-274,170,-202,73,-218,112,-122,-14,-199,18,-183,-12,-294,-10,-193,-12,-317,-1,-208,2,-326,8,-208,6,-318,148,5,91,-11,60,111,25,84,57,268,21,227,68,286,37,251,5,322,-15,279],[90,-290,105,-302,110,-301,114,-300,98,-303,98,-303,97,-304,135,-286,110,-296,96,-271,88,-277,167,-207,76,-217,104,-140,-11,-209,17,-211,-13,-292,-10,-221,-13,-313,-1,-235,2,-321,8,-234,6,-313,148,3,91,-12,61,97,26,82,61,254,22,227,73,271,38,248,13,314,-13,278],[90,-292,105,-304,109,-303,114,-302,99,-305,98,-305,97,-305,135,-289,111,-298,96,-273,88,-279,166,-212,79,-217,95,-154,-6,-214,14,-230,-13,-288,-9,-243,-15,-308,0,-256,2,-316,8,-251,6,-309,148,-1,93,-13,61,79,26,77,67,234,26,223,80,251,44,243,19,295,-11,270],[90,-293,104,-305,109,-305,113,-304,98,-306,98,-306,97,-307,135,-292,111,-299,96,-275,89,-281,166,-214,82,-217,91,-160,1,-211,11,-238,-14,-283,-9,-257,-15,-302,2,-268,2,-311,8,-259,6,-304,150,-5,96,-14,61,59,27,67,73,213,32,219,86,231,50,235,24,268,-6,260],[91,-295,103,-307,108,-306,113,-305,98,-307,97,-307,97,-308,135,-294,111,-301,97,-277,89,-282,165,-216,83,-218,90,-160,5,-208,8,-238,-13,-276,-8,-259,-16,-297,2,-270,2,-305,8,-259,6,-297,151,-8,99,-15,61,38,25,55,76,193,33,218,90,213,51,231,25,245,-9,252],[91,-296,103,-308,108,-307,113,-306,98,-308,97,-308,96,-308,135,-296,111,-302,98,-279,90,-283,166,-217,86,-218,91,-157,8,-206,6,-234,-10,-269,-8,-255,-16,-293,3,-266,2,-300,8,-255,7,-290,153,-10,101,-15,61,18,25,51,77,177,31,221,91,198,47,237,24,224,-16,249],[92,-297,103,-308,108,-308,113,-307,98,-308,97,-308,96,-309,136,-297,111,-303,99,-279,90,-283,166,-218,88,-219,92,-155,9,-205,6,-231,-10,-264,-7,-250,-16,-290,4,-261,2,-295,9,-252,7,-285,154,-12,103,-15,61,4,23,53,78,167,30,227,90,189,45,248,24,209,-22,251],[92,-296,103,-308,108,-308,113,-307,98,-308,97,-308,96,-309,136,-297,112,-303,99,-279,91,-283,167,-217,89,-219,93,-153,8,-205,7,-228,-13,-263,-6,-245,-16,-288,6,-257,0,-293,10,-249,4,-283,155,-12,104,-15,61,0,21,52,76,165,29,232,87,189,44,257,22,202,-24,254],[93,-296,104,-308,108,-307,114,-307,98,-308,98,-308,97,-308,137,-297,113,-303,100,-279,93,-282,168,-217,92,-219,95,-151,8,-206,9,-225,-17,-266,-3,-240,-19,-291,8,-251,-5,-296,11,-246,-2,-287,156,-12,105,-15,61,5,26,51,71,168,30,234,80,194,43,259,15,203,-24,253],[93,-293,104,-306,109,-306,114,-305,99,-307,98,-307,97,-307,137,-296,114,-301,101,-278,94,-280,168,-215,94,-219,96,-146,7,-208,11,-219,-21,-278,-1,-233,-22,-302,10,-244,-12,-307,12,-239,-10,-298,156,-11,105,-15,59,16,34,54,64,174,30,233,72,203,42,259,7,208,-22,250],[94,-290,104,-303,109,-303,114,-303,99,-304,98,-304,98,-305,138,-293,114,-299,102,-275,94,-277,168,-211,95,-218,96,-140,6,-214,14,-210,-21,-297,0,-223,-24,-322,10,-233,-17,-327,12,-230,-14,-317,156,-10,105,-15,56,28,37,59,60,183,29,234,68,216,41,262,4,217,-22,254],[94,-288,105,-301,110,-300,116,-299,100,-301,99,-302,99,-302,139,-289,115,-297,103,-272,94,-275,168,-205,95,-218,96,-134,6,-221,15,-202,-20,-312,0,-214,-23,-341,10,-225,-16,-347,12,-222,-14,-336,156,-7,105,-13,53,42,33,64,59,197,29,235,68,230,41,265,1,230,-23,260],[94,-285,107,-298,112,-297,117,-296,100,-299,100,-299,100,-300,140,-285,115,-294,103,-270,94,-273,169,-198,95,-216,96,-128,6,-223,16,-195,-18,-319,0,-208,-19,-347,10,-219,-12,-355,12,-216,-10,-345,156,-1,104,-10,50,55,24,67,59,211,30,235,68,242,43,265,-2,245,-22,265],[93,-283,106,-295,112,-295,117,-293,99,-296,99,-296,98,-297,139,-282,113,-290,101,-267,92,-271,168,-193,93,-215,95,-121,3,-222,15,-189,-17,-319,-2,-201,-16,-343,7,-215,-7,-353,11,-212,-5,-344,154,4,102,-7,47,66,16,69,57,221,30,237,66,250,43,266,-5,257,-22,271],[92,-282,106,-293,111,-293,116,-292,99,-294,98,-295,97,-295,139,-279,112,-288,100,-266,91,-269,167,-190,91,-215,93,-117,0,-219,15,-184,-15,-315,-4,-195,-15,-339,6,-210,-4,-349,9,-209,-1,-340,152,8,101,-5,44,75,12,74,55,229,31,239,65,257,43,268,-6,265,-22,276],[92,-280,107,-292,111,-292,116,-291,100,-293,99,-294,98,-295,139,-278,112,-287,99,-265,90,-268,167,-189,89,-215,93,-114,-2,-214,15,-180,-14,-312,-5,-190,-14,-336,4,-205,-3,-346,8,-204,1,-337,152,9,100,-4,41,81,11,76,55,235,32,239,64,261,45,267,-7,270,-20,279],[92,-280,107,-292,111,-291,116,-291,100,-293,100,-293,99,-294,139,-278,113,-287,99,-264,91,-268,167,-189,89,-215,94,-111,-2,-208,15,-174,-14,-309,-5,-185,-14,-333,4,-200,-2,-343,8,-200,2,-334,153,10,100,-4,40,83,11,76,55,238,34,237,64,262,47,265,-9,273,-17,278],[92,-280,107,-292,111,-292,116,-291,101,-293,100,-294,99,-294,139,-278,113,-287,99,-264,91,-267,168,-189,89,-214,97,-108,-2,-203,15,-168,-14,-305,-6,-179,-14,-327,3,-195,-2,-338,8,-194,3,-330,154,10,101,-5,40,85,11,74,55,241,34,235,65,263,48,262,-9,274,-15,276],[92,-281,107,-294,112,-293,116,-292,101,-294,100,-295,99,-295,139,-279,114,-287,100,-265,91,-267,168,-189,89,-214,100,-107,-1,-197,15,-162,-13,-299,-7,-174,-14,-321,3,-189,-2,-332,8,-187,3,-324,156,9,102,-6,41,86,10,72,55,245,32,230,66,267,48,258,-9,277,-15,270],[93,-281,108,-295,112,-295,117,-294,101,-295,100,-296,100,-296,140,-281,114,-288,101,-265,92,-268,170,-191,89,-213,104,-108,-1,-193,16,-158,-12,-292,-7,-169,-14,-315,3,-184,-1,-326,8,-182,4,-320,157,9,103,-8,42,89,6,63,56,249,29,213,67,271,45,238,-8,282,-15,255],[94,-283,109,-296,113,-296,117,-295,102,-297,101,-297,101,-297,140,-282,115,-290,101,-266,93,-269,171,-194,89,-211,108,-110,0,-191,17,-158,-12,-287,-7,-167,-13,-309,3,-183,0,-321,9,-182,4,-315,159,8,104,-11,44,94,0,43,56,252,24,183,68,276,40,202,-8,287,-15,222],[95,-284,110,-297,114,-296,118,-296,103,-297,102,-298,102,-298,141,-283,116,-292,102,-267,94,-270,172,-197,92,-209,108,-118,2,-192,17,-167,-11,-284,-9,-176,-13,-304,1,-191,1,-316,9,-193,5,-310,160,7,105,-12,47,99,-5,23,57,257,20,159,69,281,35,178,-7,292,-19,191],[96,-284,111,-297,115,-297,119,-296,104,-298,103,-298,103,-299,142,-284,117,-293,104,-267,95,-270,173,-200,95,-207,104,-129,4,-196,16,-188,-10,-282,-11,-196,-13,-301,-1,-210,1,-311,8,-212,6,-305,162,7,107,-13,50,104,-8,16,58,262,18,154,70,288,33,177,-7,296,-23,181],[97,-283,111,-296,115,-295,119,-295,104,-297,103,-297,103,-298,142,-283,117,-292,105,-266,96,-270,173,-202,97,-205,97,-140,9,-200,13,-209,-6,-278,-13,-217,-12,-297,-1,-230,2,-306,7,-229,7,-299,163,7,110,-12,52,109,-8,21,59,268,16,162,70,294,30,186,-8,299,-25,183],[98,-281,111,-293,115,-293,120,-292,104,-294,103,-295,103,-296,143,-282,118,-290,106,-264,96,-267,172,-203,98,-203,89,-150,13,-202,11,-220,1,-274,-13,-229,-12,-293,-2,-244,3,-300,7,-239,9,-293,163,9,111,-11,54,113,-9,25,59,272,16,170,70,297,30,193,-9,303,-25,188],[98,-277,111,-289,115,-288,120,-288,104,-290,104,-291,103,-292,144,-278,118,-286,106,-260,97,-264,171,-202,98,-199,83,-153,15,-201,8,-224,2,-269,-12,-235,-11,-289,-1,-250,4,-296,6,-243,9,-288,163,12,111,-7,54,116,-13,27,59,276,17,174,71,301,31,196,-10,307,-23,195],[98,-272,110,-284,115,-284,120,-283,104,-285,103,-286,102,-287,144,-273,117,-281,106,-255,96,-259,170,-198,97,-195,80,-151,13,-198,6,-221,-4,-263,-12,-236,-12,-284,-1,-250,4,-291,6,-241,9,-284,162,17,110,-2,53,120,-17,29,59,280,17,179,70,305,31,200,-10,312,-24,204],[97,-268,109,-280,114,-280,119,-279,103,-282,102,-282,102,-283,143,-269,116,-276,105,-251,95,-255,168,-193,96,-192,79,-146,12,-193,5,-217,-8,-257,-11,-232,-13,-279,0,-247,4,-286,5,-236,8,-279,161,22,109,4,53,124,-15,44,58,285,16,191,69,310,30,213,-10,318,-25,215],[97,-267,108,-279,113,-278,118,-277,102,-280,101,-280,101,-281,142,-267,116,-273,104,-249,95,-253,167,-189,96,-189,80,-139,12,-188,4,-212,-10,-252,-10,-224,-13,-275,1,-240,3,-281,5,-230,7,-274,160,25,108,8,52,128,-4,71,58,289,16,207,69,315,31,233,-10,323,-26,227],[96,-267,106,-279,111,-278,117,-277,101,-280,100,-280,100,-281,141,-267,115,-273,103,-250,94,-253,167,-188,95,-188,83,-132,11,-183,4,-206,-12,-246,-10,-217,-14,-269,1,-232,3,-276,5,-224,7,-268,158,25,107,9,54,133,10,91,58,293,18,224,70,319,33,252,-10,329,-24,248],[95,-269,105,-281,110,-280,116,-279,100,-282,99,-282,98,-282,140,-268,113,-275,101,-251,92,-255,166,-188,93,-189,87,-128,11,-179,4,-200,-13,-239,-9,-211,-14,-264,1,-226,2,-272,5,-220,6,-262,156,23,106,8,58,135,25,108,58,294,23,241,70,320,38,270,-8,335,-17,277],[93,-273,104,-285,109,-285,115,-284,98,-286,98,-286,97,-286,139,-271,111,-279,99,-255,91,-259,166,-190,91,-192,92,-126,11,-176,4,-196,-14,-235,-9,-206,-14,-259,2,-222,2,-267,6,-217,6,-257,154,19,104,6,61,135,32,115,59,292,25,245,70,317,40,273,-4,337,-18,284],[92,-280,103,-291,109,-291,115,-290,97,-292,96,-292,95,-292,138,-276,108,-285,98,-261,89,-265,165,-195,86,-197,99,-126,11,-173,5,-192,-15,-232,-8,-204,-14,-254,3,-220,2,-263,7,-212,6,-253,151,12,100,0,61,131,32,111,61,285,25,240,72,307,39,265,3,334,-20,277],[91,-287,102,-298,108,-297,114,-296,95,-298,94,-298,93,-298,136,-283,106,-291,97,-268,88,-272,165,-201,81,-203,105,-125,10,-169,6,-188,-16,-231,-8,-199,-15,-252,3,-215,1,-260,7,-208,5,-251,148,6,95,-5,61,116,28,102,65,267,26,239,76,288,40,258,12,323,-17,278],[90,-294,103,-305,108,-304,114,-302,95,-305,94,-305,92,-305,136,-288,105,-297,96,-275,87,-279,166,-205,74,-208,110,-123,4,-166,10,-181,-18,-234,-6,-192,-15,-255,4,-206,-2,-263,8,-201,2,-254,146,0,90,-9,61,93,20,87,69,244,26,237,82,263,42,253,19,303,-15,276],[90,-300,104,-311,110,-310,115,-308,95,-311,94,-311,93,-310,136,-293,106,-302,97,-280,87,-285,168,-208,68,-214,115,-120,-6,-169,17,-171,-20,-248,-3,-182,-16,-270,7,-195,-5,-276,12,-193,-3,-267,145,-7,85,-13,61,68,12,72,75,219,25,235,89,238,40,253,23,277,-19,272],[92,-304,107,-315,112,-314,117,-313,97,-315,96,-315,94,-315,138,-296,107,-306,98,-284,89,-289,171,-211,64,-222,122,-118,-15,-184,24,-163,-22,-274,1,-172,-18,-299,9,-187,-10,-304,15,-186,-9,-294,146,-13,83,-17,63,45,11,62,81,198,23,234,94,217,37,256,26,251,-23,271],[93,-307,108,-318,113,-317,118,-315,98,-318,96,-318,95,-317,139,-299,107,-309,99,-287,89,-292,172,-213,61,-232,126,-117,-23,-212,27,-157,-25,-309,1,-164,-22,-334,9,-181,-16,-338,16,-180,-14,-329,145,-18,80,-20,64,26,10,57,82,182,22,235,94,203,36,260,26,232,-24,272],[94,-308,109,-320,114,-319,119,-317,99,-320,98,-320,96,-320,140,-301,107,-312,100,-290,89,-294,173,-213,60,-241,128,-116,-26,-245,28,-152,-25,-345,1,-159,-24,-371,9,-175,-20,-375,16,-174,-16,-365,144,-21,78,-21,64,14,8,58,82,170,23,240,93,189,38,265,25,218,-24,276],[95,-309,111,-321,116,-320,121,-318,102,-322,100,-322,97,-322,142,-301,108,-313,102,-291,90,-295,174,-212,60,-246,128,-115,-24,-274,29,-147,-22,-379,1,-153,-23,-410,9,-170,-19,-414,16,-168,-15,-404,141,-23,76,-23,65,11,7,64,81,161,24,244,91,177,40,269,25,209,-23,279],[96,-310,112,-321,116,-319,121,-317,102,-323,100,-323,97,-323,142,-300,108,-313,102,-292,89,-296,173,-212,58,-251,125,-113,-19,-299,26,-141,-15,-410,-1,-148,-18,-446,7,-165,-14,-452,14,-163,-11,-440,136,-24,70,-23,66,16,6,71,77,159,21,245,86,171,37,270,24,210,-23,282],[94,-310,109,-320,114,-318,118,-316,100,-322,98,-322,95,-322,139,-300,106,-313,100,-291,86,-295,170,-209,54,-253,119,-110,-12,-318,21,-136,-10,-432,-5,-145,-13,-470,2,-160,-4,-477,9,-157,-2,-465,127,-24,61,-23,65,25,6,80,70,163,16,247,75,174,32,271,20,217,-24,285],[91,-308,106,-319,110,-317,115,-315,97,-320,95,-321,93,-321,135,-299,104,-311,98,-289,83,-294,167,-204,51,-252,115,-106,-7,-325,17,-132,-6,-444,-9,-141,-7,-481,-3,-155,5,-489,4,-153,7,-475,119,-23,53,-23,61,32,6,89,62,169,12,247,66,181,27,272,16,225,-24,288],[89,-305,104,-315,109,-314,113,-312,96,-317,93,-318,91,-318,133,-296,102,-308,96,-287,80,-291,165,-199,48,-249,111,-102,-6,-322,15,-127,-5,-446,-12,-135,-5,-483,-6,-151,8,-491,1,-149,11,-477,113,-20,47,-20,57,43,6,99,55,176,9,251,60,184,24,274,12,236,-24,292],[88,-302,103,-310,108,-309,113,-307,95,-313,93,-313,90,-314,132,-290,101,-303,96,-283,79,-287,164,-192,47,-247,109,-97,-6,-316,14,-122,-5,-442,-13,-129,-5,-478,-9,-146,8,-487,-1,-145,12,-473,108,-15,43,-16,55,60,8,114,51,186,7,259,56,190,22,279,8,253,-24,299],[89,-297,104,-305,109,-303,113,-301,95,-308,93,-308,90,-309,132,-284,102,-297,96,-278,79,-281,163,-185,46,-243,108,-92,-6,-313,13,-116,-5,-437,-14,-124,-5,-473,-10,-141,9,-482,-3,-140,13,-468,106,-9,41,-10,54,72,10,119,49,198,7,265,54,205,21,285,4,268,-24,306],[89,-291,104,-299,108,-297,113,-295,95,-302,93,-303,91,-303,132,-279,102,-292,95,-272,79,-276,163,-179,46,-239,107,-86,-7,-309,13,-112,-5,-433,-14,-120,-4,-467,-10,-136,9,-477,-3,-135,12,-463,105,-5,41,-7,53,80,10,119,47,209,7,267,53,220,20,288,2,278,-23,310],[89,-287,104,-295,108,-293,113,-291,96,-297,93,-298,91,-299,132,-275,102,-288,96,-267,79,-271,163,-175,47,-235,107,-82,-7,-306,14,-107,-6,-430,-14,-114,-4,-462,-10,-131,8,-472,-3,-130,10,-459,104,-1,40,-4,53,89,10,122,46,217,8,270,52,228,20,290,1,283,-23,313],[89,-285,104,-292,108,-290,113,-288,96,-295,94,-295,92,-296,132,-272,102,-285,96,-266,80,-270,163,-172,47,-231,107,-79,-7,-304,14,-103,-5,-426,-13,-110,-4,-458,-10,-127,7,-469,-3,-127,10,-456,104,2,39,-2,53,98,9,125,46,220,9,271,52,232,20,290,1,284,-23,315],[90,-284,104,-290,109,-288,113,-287,96,-293,94,-294,92,-295,132,-270,103,-284,96,-265,81,-268,163,-170,47,-227,108,-77,-7,-302,15,-100,-5,-424,-13,-105,-4,-456,-10,-124,7,-466,-3,-123,10,-453,104,5,37,0,53,104,1,119,46,224,11,268,52,236,21,286,0,287,-22,314],[90,-283,104,-290,109,-288,113,-286,96,-293,94,-293,92,-294,133,-270,103,-283,96,-264,81,-267,163,-169,46,-225,110,-75,-10,-299,15,-95,-5,-422,-13,-100,-4,-454,-10,-120,7,-463,-3,-119,11,-451,103,9,34,1,54,106,-17,106,46,230,11,258,52,244,23,277,-2,290,-21,312],[91,-283,104,-290,109,-288,113,-286,96,-293,94,-293,92,-293,133,-270,103,-283,96,-264,82,-267,163,-169,44,-224,112,-74,-15,-294,16,-93,-5,-417,-13,-97,-4,-452,-10,-118,7,-459,-3,-117,11,-446,102,10,30,2,54,111,-35,96,46,235,10,247,52,250,24,268,-5,294,-21,307],[90,-284,104,-291,109,-289,113,-286,96,-293,94,-293,91,-294,133,-270,103,-283,96,-265,82,-268,164,-169,43,-224,113,-76,-20,-287,17,-98,-5,-410,-13,-100,-4,-447,-10,-120,7,-453,-3,-120,11,-439,101,10,28,0,54,120,-43,94,46,239,9,240,51,254,24,261,-7,297,-22,301],[89,-284,104,-291,108,-289,113,-287,95,-294,93,-294,90,-294,132,-271,101,-283,95,-265,81,-270,163,-171,41,-225,113,-82,-24,-281,17,-113,-5,-403,-14,-115,-4,-440,-10,-135,7,-446,-2,-135,10,-432,101,10,28,-1,55,125,-44,95,46,243,8,237,51,258,23,258,-8,298,-25,294],[88,-285,102,-292,107,-290,112,-288,93,-294,91,-294,88,-294,131,-272,99,-283,94,-266,80,-271,162,-174,39,-225,112,-94,-27,-278,17,-143,-7,-399,-15,-146,-5,-435,-10,-166,5,-441,-1,-165,8,-427,99,10,26,-3,54,127,-44,95,45,247,6,236,50,261,22,256,-9,300,-25,291],[85,-286,99,-294,104,-291,109,-289,90,-295,88,-294,85,-294,128,-273,96,-284,91,-266,77,-272,160,-178,38,-225,107,-113,-31,-275,17,-179,-10,-394,-13,-186,-7,-430,-5,-204,2,-437,4,-201,6,-422,96,9,24,-3,52,130,-45,96,43,250,2,237,47,265,19,256,-10,304,-25,292],[83,-287,97,-295,102,-293,106,-290,88,-296,86,-295,83,-295,126,-275,94,-285,88,-267,76,-272,159,-183,40,-222,101,-131,-34,-270,18,-212,-12,-386,-6,-226,-9,-419,4,-240,1,-427,11,-236,4,-412,95,8,23,-3,52,133,-46,99,42,256,-2,240,46,270,15,259,-8,312,-25,297],[82,-287,97,-295,101,-293,106,-291,87,-296,85,-295,82,-295,126,-275,93,-286,88,-267,76,-272,159,-186,43,-218,94,-147,-34,-265,19,-240,-14,-378,-3,-260,-10,-408,9,-272,-1,-416,16,-266,1,-403,95,8,23,-3,53,135,-45,100,42,261,-6,245,45,276,12,263,-5,321,-25,307],[81,-285,96,-293,101,-291,106,-289,85,-294,83,-294,81,-294,126,-275,91,-285,87,-266,75,-271,159,-188,44,-214,87,-162,-34,-260,20,-260,-16,-370,-4,-281,-12,-400,9,-294,-3,-405,16,-288,-1,-391,95,8,25,-2,54,135,-45,101,42,266,-8,250,45,281,10,267,-4,327,-25,318],[81,-282,95,-290,101,-289,106,-287,84,-292,82,-291,79,-291,126,-275,88,-284,87,-265,75,-269,158,-188,44,-209,81,-176,-33,-253,21,-273,-18,-353,-4,-293,-17,-381,9,-307,-7,-382,16,-301,-1,-363,95,9,26,0,55,136,-44,103,42,269,-9,256,45,285,9,272,-5,330,-24,326],[83,-279,97,-288,102,-286,108,-285,86,-289,83,-289,81,-289,128,-273,88,-281,89,-263,77,-267,160,-188,46,-204,77,-187,-31,-247,22,-282,-19,-329,-3,-301,-20,-352,9,-314,-8,-353,17,-309,0,-334,97,13,29,4,57,142,-42,105,43,273,-7,262,47,289,10,278,-4,333,-23,332],[84,-276,98,-285,103,-284,109,-282,87,-286,84,-286,81,-286,129,-271,88,-279,90,-260,78,-263,159,-188,48,-199,72,-190,-29,-243,21,-283,-19,-319,-4,-302,-21,-341,10,-314,-9,-343,17,-309,0,-328,98,18,31,8,59,150,-40,109,44,279,-6,269,48,294,10,283,-4,338,-22,337],[83,-273,96,-282,102,-281,107,-280,85,-283,83,-283,80,-283,128,-267,87,-276,89,-256,77,-260,156,-186,49,-196,68,-187,-29,-241,19,-279,-19,-327,-4,-299,-21,-352,9,-310,-8,-354,17,-304,-1,-339,97,23,31,13,59,155,-39,114,44,286,-6,273,48,300,10,287,-4,344,-22,342],[81,-270,94,-279,100,-278,106,-276,84,-280,82,-280,79,-280,126,-263,86,-273,88,-253,76,-257,153,-184,48,-194,64,-182,-30,-240,18,-275,-18,-336,-5,-295,-20,-362,9,-305,-8,-365,16,-300,-1,-347,97,27,30,18,58,159,-39,120,44,290,-7,277,48,304,9,291,-4,349,-23,348],[80,-268,94,-276,100,-275,105,-273,84,-278,81,-278,78,-278,126,-260,85,-271,87,-251,76,-256,151,-182,45,-193,60,-179,-32,-238,16,-272,-18,-339,-5,-292,-18,-367,9,-302,-7,-371,15,-297,-1,-353,96,30,28,22,58,161,-39,125,44,292,-6,281,48,307,10,295,-4,353,-23,352],[80,-268,95,-276,101,-274,106,-272,84,-277,81,-277,78,-277,125,-259,84,-270,87,-250,75,-255,150,-181,43,-192,58,-177,-34,-235,15,-269,-18,-341,-5,-291,-16,-372,8,-300,-7,-375,14,-295,-1,-360,95,31,27,23,57,162,-39,129,44,293,-6,282,48,309,10,297,-4,356,-23,354],[79,-269,94,-276,100,-275,106,-273,83,-278,81,-278,78,-278,124,-259,84,-271,85,-251,74,-256,148,-181,41,-193,55,-176,-38,-232,13,-268,-18,-343,-6,-290,-14,-376,7,-299,-7,-379,13,-294,-2,-365,93,30,25,23,55,162,-39,130,43,295,-7,283,48,311,11,299,-4,358,-23,354],[79,-271,94,-278,100,-276,106,-274,83,-280,81,-280,78,-280,123,-260,84,-272,85,-254,73,-259,146,-183,38,-195,54,-175,-45,-231,13,-267,-18,-345,-6,-290,-14,-380,7,-299,-5,-384,12,-293,-2,-371,91,29,24,23,54,161,-38,132,43,295,-7,283,48,312,11,300,-4,358,-24,355],[80,-276,95,-282,101,-280,106,-277,84,-285,81,-285,78,-285,123,-261,84,-276,85,-258,73,-264,145,-186,34,-200,53,-175,-50,-233,12,-267,-19,-350,-5,-291,-13,-385,7,-298,-3,-391,11,-293,-2,-378,90,27,22,22,54,161,-36,134,43,295,-7,284,48,313,11,301,-4,359,-24,355],[80,-281,96,-288,101,-285,107,-281,84,-291,81,-291,78,-291,123,-264,84,-281,85,-263,73,-269,144,-190,30,-207,53,-174,-53,-238,12,-268,-22,-355,-4,-290,-15,-390,8,-298,-4,-396,11,-293,-3,-385,89,25,19,21,54,160,-35,135,44,295,-7,284,48,312,11,301,-3,359,-24,355],[82,-286,97,-292,103,-289,109,-285,85,-296,82,-296,79,-296,124,-268,85,-286,86,-266,74,-274,143,-194,30,-213,54,-174,-53,-247,13,-269,-27,-362,-2,-290,-20,-395,9,-299,-7,-399,12,-294,-7,-389,88,22,18,20,55,160,-33,136,46,295,-5,284,49,311,12,301,0,359,-23,355],[83,-291,98,-297,104,-293,110,-289,86,-301,83,-302,79,-302,124,-272,84,-292,87,-270,74,-278,142,-199,29,-219,55,-173,-53,-261,13,-269,-30,-370,-1,-291,-24,-402,10,-299,-11,-405,13,-295,-10,-394,87,19,17,17,55,159,-32,138,47,295,-4,284,50,311,13,301,2,360,-23,355],[84,-296,99,-303,105,-298,110,-294,87,-307,83,-307,80,-308,123,-276,84,-298,87,-274,74,-283,140,-203,29,-225,55,-173,-53,-277,13,-269,-31,-380,-1,-291,-25,-411,10,-299,-13,-413,13,-295,-11,-402,86,15,17,11,56,157,-28,138,48,294,-3,284,50,311,13,302,2,359,-23,355],[83,-301,98,-308,104,-304,109,-299,86,-312,83,-312,79,-313,122,-282,84,-303,86,-280,73,-288,138,-208,29,-231,55,-172,-52,-291,13,-269,-30,-390,0,-292,-22,-417,10,-300,-11,-420,13,-296,-10,-409,86,9,17,5,58,155,-23,140,48,294,-3,285,50,311,14,303,1,359,-22,355],[80,-304,95,-312,100,-309,105,-305,84,-315,81,-316,78,-316,119,-287,82,-308,84,-284,71,-292,134,-213,28,-236,53,-172,-53,-301,11,-269,-30,-397,-2,-294,-18,-421,8,-302,-7,-423,10,-297,-8,-413,85,3,16,-1,57,153,-20,141,47,295,-4,286,49,312,12,304,-1,359,-22,354],[77,-307,92,-315,97,-312,102,-309,82,-318,79,-318,75,-319,116,-292,80,-311,81,-287,68,-296,130,-217,26,-239,50,-172,-55,-306,8,-271,-30,-400,-4,-295,-16,-422,5,-304,-4,-424,6,-298,-6,-414,82,-1,15,-6,56,150,-19,141,45,294,-6,287,48,312,11,304,-4,358,-23,353],[74,-310,89,-317,93,-315,98,-312,79,-321,76,-321,73,-321,112,-295,78,-314,77,-291,65,-299,125,-219,24,-242,49,-173,-56,-309,5,-272,-28,-402,-6,-297,-13,-422,2,-305,-2,-424,4,-299,-3,-414,79,-4,13,-8,55,149,-20,142,43,294,-7,287,46,311,9,305,-6,358,-25,352],[72,-312,87,-320,91,-317,96,-314,77,-323,74,-323,71,-324,111,-298,76,-317,75,-294,64,-301,123,-221,24,-245,48,-175,-56,-311,4,-273,-23,-402,-7,-298,-10,-421,1,-306,2,-424,3,-300,1,-414,77,-7,14,-10,55,147,-18,142,43,293,-7,287,47,311,9,305,-7,358,-25,352],[70,-314,85,-321,90,-319,95,-316,76,-325,73,-325,70,-326,109,-300,74,-319,74,-296,62,-303,122,-223,23,-248,48,-175,-57,-312,3,-274,-21,-401,-7,-298,-9,-420,1,-306,3,-424,3,-300,3,-414,76,-9,14,-12,56,146,-16,142,43,293,-7,287,47,311,9,304,-7,358,-25,352],[68,-315,83,-322,88,-320,93,-317,74,-326,72,-327,69,-327,108,-301,74,-321,72,-296,60,-304,122,-225,21,-250,48,-176,-58,-312,3,-276,-21,-400,-7,-299,-9,-419,1,-308,3,-423,2,-302,3,-413,75,-10,13,-14,56,146,-16,142,43,293,-7,287,47,311,9,304,-7,358,-25,351],[66,-315,81,-322,86,-319,91,-316,73,-326,71,-327,68,-328,107,-302,74,-321,70,-296,59,-304,122,-225,21,-251,48,-179,-60,-310,2,-282,-22,-399,-7,-305,-11,-418,1,-314,2,-422,2,-309,3,-413,74,-10,13,-14,56,145,-16,141,43,293,-7,287,48,311,9,303,-7,358,-26,351],[68,-314,83,-322,88,-319,93,-316,75,-326,73,-326,70,-327,109,-301,77,-320,72,-295,62,-303,125,-225,24,-250,51,-182,-60,-307,4,-290,-23,-396,-5,-312,-14,-415,4,-322,0,-419,5,-316,1,-410,76,-11,16,-15,57,145,-14,139,47,293,-5,287,51,310,12,302,-3,358,-25,351],[72,-312,88,-321,93,-318,98,-315,79,-325,77,-325,74,-326,114,-301,81,-320,77,-294,67,-301,130,-224,29,-249,57,-184,-58,-299,8,-292,-26,-387,-1,-313,-18,-407,9,-324,-4,-409,10,-317,-2,-402,80,-10,20,-15,60,146,-13,139,51,293,0,287,56,309,17,302,2,358,-23,351],[79,-310,95,-319,100,-316,105,-314,85,-323,83,-323,80,-324,121,-300,87,-318,84,-292,73,-298,138,-223,36,-246,64,-184,-55,-284,14,-290,-28,-372,4,-311,-24,-394,14,-323,-9,-396,15,-316,-7,-388,86,-8,27,-13,64,148,-8,139,58,293,6,288,62,309,24,302,8,358,-19,352],[87,-306,102,-316,107,-314,113,-312,92,-320,89,-320,86,-321,129,-299,94,-314,93,-288,81,-294,147,-221,43,-240,73,-182,-51,-266,20,-286,-29,-354,8,-307,-27,-378,17,-320,-14,-381,19,-313,-13,-374,94,-6,34,-12,71,149,0,140,65,294,14,288,69,309,32,302,14,359,-12,352],[94,-302,109,-313,114,-312,120,-310,98,-316,95,-316,92,-316,136,-298,101,-310,101,-285,88,-289,158,-219,49,-233,86,-171,-45,-244,26,-273,-27,-334,12,-292,-27,-357,21,-306,-16,-362,23,-301,-19,-355,102,-5,41,-11,78,148,10,139,72,294,24,288,76,309,40,302,20,359,-3,352],[100,-298,114,-311,120,-310,125,-308,103,-312,100,-312,97,-312,142,-297,106,-306,108,-281,94,-285,169,-217,56,-227,102,-152,-38,-221,33,-249,-24,-309,16,-265,-27,-331,25,-279,-18,-337,29,-275,-24,-330,109,-5,49,-10,84,147,22,139,79,295,33,288,83,309,47,302,23,359,6,352],[104,-294,118,-308,123,-307,128,-307,106,-309,104,-309,101,-309,147,-296,111,-303,112,-279,99,-281,178,-216,63,-221,116,-137,-31,-198,38,-223,-21,-279,18,-237,-28,-303,28,-252,-19,-309,32,-247,-27,-301,116,-4,54,-10,89,147,29,140,85,294,39,289,89,308,53,302,25,359,12,353],[105,-291,118,-305,124,-305,129,-305,108,-306,106,-306,104,-307,150,-296,114,-302,115,-276,102,-278,183,-214,67,-217,128,-126,-23,-179,40,-202,-18,-248,19,-214,-26,-272,27,-229,-19,-281,32,-225,-27,-272,120,-2,58,-8,93,147,31,141,89,294,42,289,93,308,57,302,26,359,16,353],[104,-288,116,-303,121,-303,127,-303,107,-303,105,-304,104,-305,150,-296,115,-300,115,-274,103,-276,185,-213,69,-212,138,-117,-13,-164,42,-181,-15,-222,19,-190,-26,-243,26,-206,-19,-255,33,-203,-28,-248,122,-1,60,-7,95,148,32,142,91,294,43,289,95,307,58,302,25,359,18,354],[102,-286,113,-301,118,-301,124,-301,105,-301,104,-302,103,-303,148,-295,115,-299,113,-272,102,-274,186,-212,70,-209,146,-108,-2,-151,44,-163,-15,-203,19,-171,-26,-223,27,-186,-20,-238,34,-184,-29,-232,123,-1,60,-7,95,148,31,142,92,294,43,289,96,307,58,303,24,359,18,353],[101,-285,111,-300,116,-300,121,-300,103,-300,103,-301,102,-302,146,-295,115,-299,112,-272,102,-272,186,-211,72,-208,152,-103,6,-140,48,-152,-14,-189,18,-160,-25,-209,27,-176,-19,-225,37,-175,-28,-218,124,-1,61,-7,96,147,31,142,92,294,43,289,96,307,59,303,24,359,18,353],[100,-285,110,-300,114,-300,120,-300,102,-300,101,-301,100,-302,145,-295,114,-298,111,-272,101,-272,186,-211,73,-207,154,-101,9,-133,50,-148,-13,-180,18,-156,-24,-200,28,-172,-18,-215,40,-171,-26,-210,125,-1,61,-7,97,146,31,142,93,294,43,289,97,307,59,303,24,359,18,354]],"vis":[[100,100,100,100,100,100,100,100,100,100,100,100,100,98,62,98,78,98,82,98,82,95,80,100,100,94,50,95,62,92,66,97,75],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,64,98,80,98,83,98,83,96,82,100,100,94,50,95,64,92,67,97,76],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,67,98,82,98,85,98,85,96,84,100,100,94,53,95,66,93,68,97,78],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,68,98,83,98,86,98,86,96,85,100,100,94,55,95,68,92,69,97,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,68,98,84,98,86,98,86,96,85,100,100,94,57,95,69,91,69,97,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,67,97,82,97,85,97,85,95,83,100,100,93,56,94,68,89,68,96,78],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,64,97,79,97,82,97,82,94,81,100,100,93,58,93,68,89,68,95,78],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,61,96,76,96,80,96,80,93,78,100,100,93,58,93,68,89,69,95,78],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,59,95,74,96,79,95,79,91,76,100,100,93,56,93,67,89,69,95,78],[100,100,100,100,100,100,100,100,100,100,100,100,100,96,59,95,73,95,78,95,78,91,75,100,100,93,57,93,68,89,71,96,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,58,95,72,95,77,95,77,91,74,100,100,93,58,93,70,90,72,96,80],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,55,95,69,95,75,95,74,90,71,100,100,93,55,93,67,90,71,96,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,54,95,68,95,74,95,74,91,71,100,100,93,58,94,68,91,73,96,80],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,54,96,68,96,74,95,74,91,71,100,100,94,61,94,70,91,74,96,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,55,96,69,96,75,96,74,92,71,100,100,94,63,94,72,92,75,97,82],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,57,96,72,96,77,96,76,92,74,100,100,95,66,95,73,92,76,97,83],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,60,97,74,97,79,96,78,93,76,100,100,95,68,95,74,92,77,97,84],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,62,97,76,97,81,97,80,94,78,100,100,95,70,95,75,93,78,97,84],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,63,97,78,97,82,97,82,94,80,100,100,95,68,94,73,92,76,96,82],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,65,97,80,97,84,97,83,94,82,100,100,94,69,94,72,91,74,96,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,66,97,82,97,85,97,85,95,83,100,100,94,68,93,71,90,74,96,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,68,97,84,98,87,97,86,95,85,100,100,95,69,94,73,91,75,96,82],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,69,98,85,98,88,98,87,95,86,100,100,95,67,94,71,91,73,96,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,70,98,86,98,89,98,88,96,87,100,100,95,64,94,69,91,72,97,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,69,98,87,98,90,98,89,96,88,100,100,95,61,95,68,92,71,97,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,68,98,88,98,90,98,90,96,89,100,100,96,58,95,68,93,72,97,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,66,98,87,98,90,98,89,97,88,100,100,96,57,96,68,93,72,97,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,65,98,86,98,90,98,89,97,88,100,100,96,57,96,69,93,72,98,79],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,63,98,86,98,90,98,89,97,88,100,100,96,56,96,70,94,73,98,80],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,62,98,86,98,90,98,89,97,88,100,100,97,56,97,70,94,73,98,80],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,61,98,87,98,91,98,90,97,89,100,100,97,55,97,72,95,74,98,81],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,60,98,87,98,91,98,90,97,89,100,100,97,54,97,73,95,75,98,82],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,59,98,88,98,91,98,91,97,90,100,100,97,51,97,72,95,75,98,82],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,58,98,88,99,91,98,91,97,90,100,100,97,50,98,73,96,75,99,82],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,58,98,87,99,91,98,91,97,90,100,100,97,49,98,73,96,75,99,83],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,57,98,87,98,91,98,90,97,89,100,100,97,49,97,74,95,75,98,84],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,56,98,86,98,90,98,90,97,88,100,100,97,51,97,75,94,75,98,84],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,55,97,85,98,90,97,89,95,88,100,100,96,52,96,75,91,75,97,84],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,57,97,86,98,90,98,90,95,88,100,100,96,55,95,76,90,75,97,84],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,60,97,87,98,91,98,91,95,89,100,100,96,58,95,78,90,76,97,85],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,63,98,88,98,92,98,91,96,90,100,100,97,62,96,80,91,78,97,86],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,67,98,89,98,92,98,92,96,91,100,100,97,65,95,81,89,80,97,87],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,69,97,90,98,92,98,92,95,91,100,100,97,69,94,83,87,80,96,88],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,72,98,90,98,93,98,93,95,92,100,100,97,72,95,84,87,81,96,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,74,98,91,98,93,98,93,96,92,100,100,97,74,94,85,84,81,95,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,77,98,92,98,94,98,93,96,92,100,100,98,76,94,86,84,82,95,90],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,79,98,93,98,94,98,94,96,93,100,100,98,78,94,87,83,82,95,90],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,81,98,93,98,95,98,94,96,94,100,100,98,80,94,88,83,82,95,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,82,98,94,98,95,98,95,96,94,100,100,98,82,94,89,82,83,95,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,84,98,94,98,95,98,95,96,94,100,100,98,83,94,89,81,82,94,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,85,98,95,98,96,98,95,96,95,100,100,98,85,93,90,79,82,94,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,86,98,95,98,96,98,96,96,95,100,100,98,86,91,90,76,81,92,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,88,98,95,98,96,98,96,96,95,100,100,98,87,91,90,75,81,92,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,89,98,96,98,96,98,96,96,95,100,100,98,88,91,90,74,80,91,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,90,98,96,98,97,98,96,96,96,100,100,98,89,91,91,73,80,91,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,90,98,96,98,97,98,97,97,96,100,100,98,90,91,91,72,80,91,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,91,98,97,98,97,98,97,97,96,100,100,98,90,91,91,72,80,91,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,91,98,97,98,97,98,97,97,96,100,100,98,91,91,91,73,81,91,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,91,98,97,98,97,98,97,97,97,100,100,98,92,92,92,74,81,92,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,91,98,97,98,97,98,97,97,97,100,100,98,92,92,92,76,82,92,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,90,98,97,98,97,98,97,97,96,100,100,98,93,93,93,77,82,93,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,89,99,95,99,95,98,95,97,95,100,100,98,93,93,93,77,82,93,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,88,99,94,99,94,99,94,97,93,100,100,97,93,93,93,76,82,93,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,86,99,92,99,92,99,91,97,91,100,100,97,94,92,93,76,82,93,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,84,99,90,99,90,98,90,97,90,100,100,96,94,92,93,76,81,93,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,83,99,88,98,88,98,88,97,88,100,100,96,94,92,93,75,80,93,93],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,82,99,88,98,87,98,87,97,87,100,100,96,94,92,92,74,79,92,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,81,99,88,98,88,98,87,97,88,100,100,96,94,92,92,74,79,92,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,80,99,88,98,88,98,87,97,88,100,100,95,94,92,92,74,78,92,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,80,99,88,98,88,98,88,97,88,100,100,95,94,92,92,75,78,93,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,80,99,89,99,89,99,89,97,89,100,100,95,93,92,92,76,78,93,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,80,99,90,99,90,99,90,97,90,100,100,95,93,92,92,77,78,93,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,81,99,91,99,91,99,91,98,91,100,100,94,93,92,91,77,78,93,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,81,99,92,99,92,99,92,98,92,100,100,94,92,93,92,78,79,94,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,81,99,93,99,93,99,92,98,93,100,100,94,92,93,92,79,79,94,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,81,99,93,99,93,99,93,98,93,100,100,94,91,93,92,80,79,94,92],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,81,99,94,99,94,99,94,98,94,100,100,92,87,93,90,79,78,94,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,81,99,94,99,94,99,94,98,94,100,100,89,83,92,88,79,75,94,90],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,81,99,95,99,95,99,95,98,95,100,100,87,80,92,87,79,75,94,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,81,99,95,99,95,99,95,98,95,100,100,86,78,92,86,79,74,94,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,81,99,95,99,96,99,95,98,95,100,100,85,76,92,86,79,74,94,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,81,99,96,99,96,99,96,98,96,100,100,83,74,92,85,79,73,94,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,81,99,96,99,96,99,96,98,96,100,100,83,73,92,86,80,74,94,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,80,99,97,99,97,99,96,98,96,100,100,81,71,92,85,80,74,94,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,80,99,97,99,97,99,97,98,97,100,100,80,71,92,86,81,75,95,89],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,80,99,97,99,97,99,97,98,97,100,100,80,72,92,87,81,75,95,90],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,80,99,97,99,97,99,97,98,97,100,100,79,71,92,87,81,75,95,90],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,80,99,97,99,98,99,98,99,98,100,100,80,72,93,87,81,76,95,90],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,79,99,98,99,98,99,98,99,98,100,100,81,73,93,88,82,77,95,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,97,78,99,98,99,98,99,98,99,98,100,100,82,74,93,88,82,78,95,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,78,99,98,99,98,99,98,99,98,100,100,84,76,93,89,82,78,95,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,77,99,98,99,98,99,98,99,98,100,100,85,77,93,89,80,77,95,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,77,99,98,99,98,99,98,99,98,100,100,85,78,93,89,79,76,95,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,75,99,98,99,98,99,98,99,98,100,100,86,78,92,88,78,76,94,91],[100,100,100,100,100,100,100,100,100,100,100,100,100,98,74,99,97,99,98,99,98,99,97,100,100,87,79,92,88,77,75,94,91]]}}};
+    const META = POSES.meta, TAKES = POSES.takes;
+
+    // ================= URL params / modes =================
+    const params = new URLSearchParams(window.location.search);
+    const isLiveMode = params.get('live') === '1';
+    const paramDemo = params.get('demo');
+    const paramMute = params.get('mute') === '1';
+    const qaMode = params.get('qa') === '1';
+    if (isLiveMode) document.body.classList.add('live-mode');
+    let soundEnabled = !paramMute;
+    let demoEnabled = paramDemo !== null ? paramDemo === '1' : !isLiveMode;
+
+    // ================= Stage / race geometry =================
+    const SW = 900, SH = 1400;
+    const POLE_X = [62, 205, 348, 491, 634];
+    const POLE_TOP = 235, GROUND_Y = 1240;
+    const S = 133 / META.hipToFoot;        // world px -> stage px (puppets at ~62% of the first build's size)
+    const POLE_HW = Math.max(10, Math.round(META.poleHW * S));   // stage px half-width of a pole — tracks puppet scale so grips land on the drawn surface
+    const HIP_GROUND = GROUND_Y - META.hipToFoot * S;   // 1107
+    const HIP_TOP = 365;                   // hip anchor at height = POLE_HEIGHT (win-take grab hand lands on the prize bag)
+    const POLE_HEIGHT = 18;
+    const hipY = h => HIP_GROUND - (h / POLE_HEIGHT) * (HIP_GROUND - HIP_TOP);
+
+    // ================= Racers & designs =================
+    const RACERS = [
+      { name: 'Ko Ko',    color: 0xff4757 },
+      { name: 'Su Su',    color: 0x2ed573 },
+      { name: 'Aung Aung', color: 0x1e90ff },
+      { name: 'May Thu',  color: 0xa55eea },
+      { name: 'Hnin Hnin', color: 0xffa502 }
+    ];
+    // Per-racer look: face/hair/headwear, build, skin, garment pattern — data-driven.
+    const DESIGNS = [
+      { // Ko Ko — hero: red headband + twin tails, red tartan, athletic
+        skin: [193, 140, 104], skinDark: [170, 116, 80], skinFar: [155, 105, 71],
+        hair: [23, 17, 13], hairStyle: 'band', band: [192, 36, 44], bandDark: [156, 25, 33],
+        lyBase: [122, 32, 37], lyDark: [84, 20, 24], lyStripe: [47, 93, 60], lyGold: [201, 162, 39],
+        pattern: 'tartan', bulk: 1.0, h: 1.0, torsoW: 1.0, female: false
+      },
+      { // Su Su — female: hair bun + flower, pink blouse, pink acheik htamein
+        skin: [206, 158, 120], skinDark: [182, 128, 90], skinFar: [168, 118, 84],
+        hair: [18, 13, 10], hairStyle: 'bun', flower: [255, 143, 181],
+        blouse: [219, 84, 130], blouseDark: [186, 58, 104],
+        lyBase: [176, 44, 92], lyDark: [128, 26, 64], lyStripe: [240, 150, 190], lyGold: [232, 184, 75],
+        pattern: 'acheik', bulk: 0.9, h: 0.97, torsoW: 0.92, female: true
+      },
+      { // Aung Aung — gaung baung wrap + thanaka, stocky, green tartan
+        skin: [176, 122, 86], skinDark: [150, 100, 64], skinFar: [138, 92, 58],
+        hair: [23, 17, 13], hairStyle: 'gaungbaung', wrap: [216, 196, 150], wrapDark: [178, 152, 102],
+        lyBase: [36, 84, 52], lyDark: [22, 54, 34], lyStripe: [150, 44, 44], lyGold: [201, 162, 39],
+        pattern: 'tartan', bulk: 1.18, h: 0.96, torsoW: 1.14, female: false, thanaka: true
+      },
+      { // May Thu — female: long ponytail, cream blouse, green striped htamein, tall & slim
+        skin: [198, 148, 110], skinDark: [172, 120, 84], skinFar: [158, 110, 76],
+        hair: [21, 14, 10], hairStyle: 'ponytail',
+        blouse: [238, 232, 214], blouseDark: [206, 198, 172],
+        lyBase: [30, 102, 62], lyDark: [18, 66, 40], lyStripe: [120, 190, 140], lyGold: [226, 190, 80],
+        pattern: 'stripes', bulk: 0.88, h: 1.05, torsoW: 0.9, female: true
+      },
+      { // Hnin Hnin — female: short bob + side braid, blue blouse, purple/blue tartan htamein
+        skin: [188, 134, 98], skinDark: [162, 112, 74], skinFar: [148, 102, 66],
+        hair: [16, 12, 10], hairStyle: 'bob',
+        blouse: [120, 160, 220], blouseDark: [88, 126, 186],
+        lyBase: [86, 52, 140], lyDark: [54, 32, 96], lyStripe: [70, 110, 200], lyGold: [216, 178, 90],
+        pattern: 'tartan', bulk: 0.95, h: 0.99, torsoW: 0.94, female: true
+      }
+    ];
+    const DEMO_NAMES = ['Hnin Wai', 'Kyaw Gyi', 'Thandar', 'Zin Ko', 'Phyu Phyu', 'Htet Lin', 'Yoon', 'Nanda', 'Su Myat', 'Arkar', 'May Thazin', 'Bhone'];
+    const FORTUNES = [
+      '၂၀၂၇ မှာ အခက်အခဲတွေအားလုံးကို ကျော်ဖြတ်ပြီး ထိပ်ဆုံးရောက်မယ့်နှစ်!',
+      'နှစ်သစ်မှာ ငွေဝင်ကြမ်းပြီး ကိုယ်ပိုင်လုပ်ငန်း/အလုပ်အကိုင် အောင်မြင်မယ်!',
+      'ဒီနှစ်ထဲမှာ မထင်မှတ်ထားတဲ့ ကံကောင်းခြင်းနဲ့ လက်ဆောင်ကြီး ရမယ်!',
+      '၂၀၂၇ မှာ စိတ်ချမ်းသာမှုအပြည့်နဲ့ ဖူးစာရှင်/ချစ်ရသူနဲ့ ပျော်ရွှင်ရမယ်!',
+      'ကြိုးစားသမျှ အရာထင်ပြီး မိသားစုဂုဏ်တက်မယ့် နှစ်သစ်ကံထူးရှင်!',
+      'ဘယ်လောက်ချောချော မပြုတ်ကျဘဲ ပန်းတိုင်ရောက်မယ့် ဇွဲကောင်းသူ!'
+    ];
+
+    // ================= Vector helpers =================
+    const vsub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+    const vadd = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const vmul = (a, s) => [a[0] * s, a[1] * s];
+    const vlen = a => Math.hypot(a[0], a[1]) || 0.0001;
+    const vnorm = a => { const l = vlen(a); return [a[0] / l, a[1] / l]; };
+    const vperp = a => [-a[1], a[0]];
+    const vlerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const rgb = (c, a) => a === undefined ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    // ================= Pose sampling =================
+    const LM = { NOSE: 0, L_EYE: 2, R_EYE: 5, L_EAR: 7, R_EAR: 8, MOUTH_L: 9, MOUTH_R: 10,
+      L_SH: 11, R_SH: 12, L_EL: 13, R_EL: 14, L_WR: 15, R_WR: 16, L_PK: 17, R_PK: 18, L_IX: 19, R_IX: 20,
+      L_HIP: 23, R_HIP: 24, L_KNEE: 25, R_KNEE: 26, L_ANK: 27, R_ANK: 28, L_HEEL: 29, R_HEEL: 30, L_TOE: 31, R_TOE: 32 };
+
+    function sampleTake(take, tSec, loop) {
+      const n = take.frames.length;
+      let f = tSec * take.fps;
+      let i0, i1, fr;
+      if (loop) {
+        f = ((f % n) + n) % n;
+        i0 = Math.floor(f); i1 = (i0 + 1) % n; fr = f - i0;
+      } else {
+        f = clamp(f, 0, n - 1.001);
+        i0 = Math.floor(f); i1 = Math.min(i0 + 1, n - 1); fr = f - i0;
+      }
+      const A = take.frames[i0], B = take.frames[i1], V = take.vis[i0];
+      const pts = new Array(66);
+      for (let j = 0; j < 66; j++) pts[j] = A[j] + (B[j] - A[j]) * fr;
+      return { pts, vis: V };
+    }
+
+    // Build the named point dict (pose space) with far-side repair — port of render2d.frame_points
+    function framePoints(pts, vis) {
+      const g = i => [pts[i * 2], pts[i * 2 + 1]];
+      const P = {};
+      const names = [['nose', 0], ['eyeL', 2], ['eyeR', 5], ['earL', 7], ['earR', 8],
+        ['shL', 11], ['shR', 12], ['elL', 13], ['elR', 14], ['wrL', 15], ['wrR', 16],
+        ['hipL', 23], ['hipR', 24], ['kneeL', 25], ['kneeR', 26], ['ankL', 27], ['ankR', 28],
+        ['heelL', 29], ['heelR', 30], ['toeL', 31], ['toeR', 32]];
+      for (const [nm, i] of names) P[nm] = g(i);
+      P.handL = vmul(vadd(g(19), g(17)), 0.5);
+      P.handR = vmul(vadd(g(20), g(18)), 0.5);
+      P.mouth = vmul(vadd(g(9), g(10)), 0.5);
+      P.shC = vmul(vadd(P.shL, P.shR), 0.5);
+      P.hipC = vmul(vadd(P.hipL, P.hipR), 0.5);
+      P.earC = vmul(vadd(P.earL, P.earR), 0.5);
+      const fdir = vnorm(vsub(P.nose, P.earC));
+      const behind = [-fdir[0] * 13, 3];
+      const pairs = [['elR', 'elL', 14], ['wrR', 'wrL', 16], ['kneeR', 'kneeL', 26],
+        ['ankR', 'ankL', 28], ['heelR', 'heelL', 30], ['toeR', 'toeL', 32], ['handR', 'handL', 20]];
+      for (const [far, near, idx] of pairs) {
+        if (vis[idx] < 25) P[far] = vlerp(P[far], vadd(P[near], behind), 0.72);
+      }
+      // Contact enforcement: a hand/toe NEAR the pole span is in a contact
+      // phase — pin it onto the pole surface so grips and foot-presses land
+      // ON the pole, never dangling beside it. Points far from the pole
+      // (idle stance on the ground, genuine swings) are left untouched.
+      const PHW = META.poleHW;
+      for (const nm of ['toeL', 'toeR']) {
+        const x = P[nm][0];
+        if (Math.abs(x) > PHW && Math.abs(x) <= PHW + 36) P[nm] = [Math.sign(x) * (PHW - 3), P[nm][1]];
+      }
+      for (const nm of ['handL', 'handR']) {
+        const x = P[nm][0];
+        if (Math.abs(x) > PHW && Math.abs(x) <= PHW + 30) P[nm] = [Math.sign(x) * (PHW - 4), P[nm][1]];
+      }
+      return P;
+    }
+
+    // ================= Canvas puppet renderer =================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    (function fitCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = SW * dpr; canvas.height = SH * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    })();
+
+    function capsulePath(c, p1, p2, r1, r2, ox, oy) {
+      // quad + FULL joint circles (the PIL original drew circles at the ends;
+      // semicircle arcs cave inward at bent joints and leave see-through notches)
+      const d = vnorm(vsub(p2, p1)), n = vperp(d);
+      c.beginPath();
+      c.moveTo(p1[0] + n[0] * r1 + ox, p1[1] + n[1] * r1 + oy);
+      c.lineTo(p2[0] + n[0] * r2 + ox, p2[1] + n[1] * r2 + oy);
+      c.lineTo(p2[0] - n[0] * r2 + ox, p2[1] - n[1] * r2 + oy);
+      c.lineTo(p1[0] - n[0] * r1 + ox, p1[1] - n[1] * r1 + oy);
+      c.closePath();
+      c.moveTo(p2[0] + ox + r2, p2[1] + oy);
+      c.arc(p2[0] + ox, p2[1] + oy, r2, 0, Math.PI * 2);
+      c.moveTo(p1[0] + ox + r1, p1[1] + oy);
+      c.arc(p1[0] + ox, p1[1] + oy, r1, 0, Math.PI * 2);
+    }
+
+    // Tapered limb with soft shading: shadow pass, optional edge, base, highlight.
+    function capsule(c, p1, p2, r1, r2, fill, edge) {
+      capsulePath(c, p1, p2, r1, r2, r1 * 0.16, r1 * 0.22);
+      c.fillStyle = 'rgba(0,0,0,0.10)'; c.fill();
+      if (edge) { capsulePath(c, p1, p2, r1 + 1.8, r2 + 1.8, 0, 0); c.fillStyle = edge; c.fill(); }
+      capsulePath(c, p1, p2, r1, r2, 0, 0);
+      c.fillStyle = fill; c.fill();
+      capsulePath(c, p1, p2, r1 * 0.48, r2 * 0.48, -r1 * 0.22, -r1 * 0.30);
+      c.fillStyle = 'rgba(255,255,255,0.10)'; c.fill();
+    }
+
+    function poly(c, pts, fill) {
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.closePath();
+      c.fillStyle = fill; c.fill();
+    }
+
+    function qbez(p0, p1, p2, n) {
+      const out = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        out.push(vlerp(vlerp(p0, p1, t), vlerp(p1, p2, t), t));
+      }
+      return out;
+    }
+
+    // The puppet. Drawn in two passes around the pole (far limbs behind the pole).
+    // R = racer render state {design, s, ax, ay, lagEar}
+    function drawPuppetFar(c, P, R) {
+      const D = R.design, s = R.s, bk = D.bulk;
+      const T = p => [R.ax + p[0] * s, R.ay + p[1] * s];
+      const skinFar = rgb(D.skinFar), skinFarD = rgb(D.skinDark);
+      // far arm
+      drawArm(c, T(P.shR), T(P.elR), T(P.wrR), T(P.handR), T(P.elR), D, s, bk, skinFar, skinFarD, true);
+      // far leg (+ gusset disc: bent-joint outer edges diverge past the end discs)
+      capsule(c, T(P.hipR), T(P.kneeR), 26 * s * bk, 19.5 * s * bk, skinFar);
+      capsule(c, T(P.kneeR), T(P.ankR), 18 * s * bk, 13 * s * bk, skinFar);
+      jointDisc(c, T(P.kneeR), 19.5 * s * bk * 1.35, skinFar);
+      drawFoot(c, T(P.ankR), T(P.heelR), T(P.toeR), skinFar, s);
+    }
+
+    function drawPuppetNear(c, P, Plag, R, Tnow) {
+      const D = R.design, s = R.s, bk = D.bulk;
+      const T = p => [R.ax + p[0] * s, R.ay + p[1] * s];
+      const skin = rgb(D.skin), skinD = rgb(D.skinDark);
+      const nose = P.nose, earC = P.earC, shC = P.shC, hipC = P.hipC;
+      const f = vnorm(vsub(nose, earC));
+      const sd = vnorm(vsub(hipC, shC));
+      let tp = vperp(sd);
+      if (tp[0] * f[0] + tp[1] * f[1] < 0) tp = vmul(tp, -1);
+
+      // near leg
+      capsule(c, T(P.hipL), T(P.kneeL), 27 * s * bk, 20.5 * s * bk, skin, skinD);
+      capsule(c, T(P.kneeL), T(P.ankL), 19 * s * bk, 13.5 * s * bk, skin, skinD);
+      jointDisc(c, T(P.kneeL), 20.5 * s * bk * 1.35, skin);
+      drawFoot(c, T(P.ankL), T(P.heelL), T(P.toeL), skin, s);
+
+      // neck (starts tucked under the skull, wider than the sample so it reads solid)
+      const neckTop = vadd(earC, [0, 26]);
+      capsule(c, T(neckTop), T(vadd(shC, vmul(sd, -4))), 15.5 * s, 16.5 * s, skin);
+
+      // torso
+      drawTorso(c, P, tp, sd, R);
+
+      // longyi / htamein
+      drawLongyi(c, P, tp, sd, R);
+
+      // near arm
+      drawArm(c, T(P.shL), T(P.elL), T(P.wrL), T(P.handL), T(P.elL), D, s, bk, skin, skinD, false);
+      // finger hint on the pole's far edge when the near hand is planted
+      drawFingers(c, P, R);
+
+      // hair tails / ponytail (behind head, over back)
+      if (D.hairStyle === 'band') drawTails(c, P, Plag, R, f, rgb(D.band), rgb(D.bandDark), 122, 11.5);
+      else if (D.hairStyle === 'ponytail') drawTails(c, P, Plag, R, f, rgb(D.hair), rgb(D.hair), 178, 15);
+
+      // head
+      drawHead(c, P, R, f, Tnow);
+
+      // dazed stars
+      if (R.dazed > 0) drawDazed(c, P, R, Tnow);
+    }
+
+    function jointDisc(c, p, r, fill) {
+      c.beginPath(); c.arc(p[0], p[1], r, 0, Math.PI * 2);
+      c.fillStyle = fill; c.fill();
+    }
+
+    function drawArm(c, sh, el, wr, hand, elbowPose, D, s, bk, skin, skinD, isFar) {
+      if (D.female && !isFar) {
+        // blouse sleeve cap over the upper arm, skin below
+        const mid = vlerp(sh, el, 0.52);
+        capsule(c, sh, mid, 18.5 * s * bk, 16 * s * bk, rgb(D.blouse), rgb(D.blouseDark));
+        capsule(c, vlerp(sh, el, 0.40), el, 15 * s * bk, 14.5 * s * bk, skin, skinD);
+      } else if (D.female && isFar) {
+        const mid = vlerp(sh, el, 0.52);
+        capsule(c, sh, mid, 17.5 * s * bk, 15 * s * bk, rgb(D.blouseDark));
+        capsule(c, vlerp(sh, el, 0.40), el, 14 * s * bk, 13.5 * s * bk, skin);
+      } else {
+        capsule(c, sh, el, (isFar ? 17 : 18) * s * bk, (isFar ? 14 : 15) * s * bk, skin, isFar ? undefined : skinD);
+      }
+      capsule(c, el, wr, (isFar ? 13.5 : 14.5) * s * bk, (isFar ? 11 : 11.5) * s * bk, skin, isFar ? undefined : skinD);
+      jointDisc(c, el, (isFar ? 14 : 15) * s * bk * 1.3, skin);
+      drawHand(c, wr, hand, elbowPose, skin, s);
+    }
+
+    function drawHand(c, wristS, handPose, elbowS, color, s) {
+      let hd = vsub(handPose, wristS);
+      if (vlen(hd) < 6) hd = vsub(wristS, elbowS);
+      hd = vnorm(hd);
+      const hl = clamp(vlen(vsub(handPose, wristS)) * 1.45, 17, 30) * s;
+      const w0 = [wristS[0] - hd[0] * 2 * s * 8, wristS[1] - hd[1] * 2 * s * 8];
+      const end = [wristS[0] + hd[0] * hl, wristS[1] + hd[1] * hl];
+      capsule(c, w0, end, 11.5 * s, 8.5 * s, color);
+      const th = [wristS[0] + hd[0] * 9 * s + (-hd[1]) * 8 * s, wristS[1] + hd[1] * 9 * s + hd[0] * 8 * s];
+      c.beginPath(); c.arc(th[0], th[1], 5.5 * s, 0, Math.PI * 2); c.fillStyle = color; c.fill();
+    }
+
+    function drawFingers(c, P, R) {
+      // near hand planted on the pole -> fingertips peek around the pole's far (left) edge
+      const hx = P.handL[0];
+      if (hx < -58 || hx > -12) return;
+      const s = R.s;
+      const hy = R.ay + P.handL[1] * s;
+      const ex = R.ax - POLE_HW - 1;
+      c.fillStyle = rgb(R.design.skin);
+      c.strokeStyle = rgb(R.design.skinDark);
+      c.lineWidth = Math.max(1, 1.4 * s * 2);
+      for (let i = 0; i < 3; i++) {
+        const yy = hy - 8 * s * 2 + i * 8 * s * 2;
+        c.beginPath();
+        c.ellipse(ex, yy, 5.2 * s * 2, 3.4 * s * 2, 0, 0, Math.PI * 2);
+        c.fill(); c.stroke();
+      }
+    }
+
+    function drawFoot(c, ank, heel, toe, color, s) {
+      capsule(c, ank, toe, 9.5 * s, 7 * s, color);
+      const pts = [
+        [ank[0], ank[1] - 10 * s],
+        [toe[0] + vnorm(vsub(toe, ank))[0] * 10 * s, toe[1] + vnorm(vsub(toe, ank))[1] * 10 * s - 2 * s],
+        [toe[0], toe[1] + 7 * s],
+        [heel[0], heel[1] + 9 * s],
+        [ank[0], ank[1] + 8 * s]
+      ];
+      poly(c, pts, color);
+    }
+
+    function drawTorso(c, P, tp, sd, R) {
+      const D = R.design, s = R.s;
+      const T = p => [R.ax + p[0] * s, R.ay + p[1] * s];
+      const shC = P.shC, hipC = P.hipC;
+      const spine = qbez(shC, vadd(vlerp(shC, hipC, 0.5), vmul(tp, 5)), hipC, 10);
+      const front = [], back = [];
+      for (let i = 0; i < spine.length; i++) {
+        const t = i / (spine.length - 1);
+        const hw = (37 + (28 - 37) * t) * D.torsoW;
+        const chest = 12 * Math.exp(-(((t - 0.22) / 0.17) ** 2));
+        const belly = 3 * Math.exp(-(((t - 0.78) / 0.2) ** 2));
+        front.push(vadd(spine[i], vmul(tp, hw + chest + belly)));
+        back.push(vadd(spine[i], vmul(tp, -hw * 0.94)));
+      }
+      const topMid = vadd(shC, vmul(sd, -9));
+      const polyW = front.concat([vadd(hipC, vmul(sd, 7))], back.slice().reverse(), [topMid]);
+      const polyS = polyW.map(T);
+      const fillCol = D.female ? rgb(D.blouse) : rgb(D.skin);
+      const edgeCol = D.female ? rgb(D.blouseDark) : rgb(D.skinDark);
+      // outline pass
+      c.beginPath();
+      c.moveTo(polyS[0][0], polyS[0][1]);
+      for (let i = 1; i < polyS.length; i++) c.lineTo(polyS[i][0], polyS[i][1]);
+      c.closePath();
+      c.lineJoin = 'round';
+      c.strokeStyle = edgeCol; c.lineWidth = Math.max(1.5, 3.4 * s); c.stroke();
+      c.fillStyle = fillCol; c.fill();
+      // soft back shading
+      const shade = spine.map((sp, i) => {
+        const t = i / (spine.length - 1);
+        return T(vadd(sp, vmul(tp, -(35 + (26.5 - 35) * t) * D.torsoW * 0.94 + 6)));
+      });
+      c.beginPath();
+      c.moveTo(shade[0][0], shade[0][1]);
+      for (let i = 1; i < shade.length; i++) c.lineTo(shade[i][0], shade[i][1]);
+      c.strokeStyle = rgb(D.female ? D.blouseDark : D.skinDark, 0.35);
+      c.lineWidth = Math.max(1.5, 6 * s); c.stroke();
+      if (D.female) {
+        // neckline: small skin wedge at the top of the blouse
+        const n0 = T(vadd(shC, vadd(vmul(sd, -10), vmul(tp, 13))));
+        const n1 = T(vadd(shC, vadd(vmul(sd, -10), vmul(tp, -13))));
+        const n2 = T(vadd(shC, vmul(sd, 16)));
+        poly(c, [n0, n1, n2], rgb(D.skin));
+        // waist hem band of the blouse
+        const w0 = T(vadd(hipC, vadd(vmul(sd, -13), vmul(tp, 33 * D.torsoW))));
+        const w1 = T(vadd(hipC, vadd(vmul(sd, -13), vmul(tp, -31 * D.torsoW))));
+        const w2 = T(vadd(hipC, vadd(vmul(sd, -3), vmul(tp, -30 * D.torsoW))));
+        const w3 = T(vadd(hipC, vadd(vmul(sd, -3), vmul(tp, 32 * D.torsoW))));
+        poly(c, [w0, w1, w2, w3], rgb(D.blouseDark));
+      } else {
+        // pec shading
+        const cen = T(vlerp(shC, hipC, 0.30));
+        const fw = 30 * s * D.torsoW;
+        const off = vmul(tp, 22);
+        const pc = [cen[0] + off[0] * s, cen[1] + off[1] * s];
+        c.beginPath();
+        c.ellipse(pc[0], pc[1], fw * 0.62, fw * 0.34, Math.atan2(tp[1], tp[0]), 0, Math.PI * 2);
+        c.fillStyle = 'rgba(120,70,40,0.15)'; c.fill();
+        c.beginPath();
+        c.ellipse(pc[0], pc[1] + fw * 0.55, fw * 0.4, fw * 0.2, Math.atan2(tp[1], tp[0]), 0, Math.PI * 2);
+        c.fillStyle = 'rgba(120,70,40,0.10)'; c.fill();
+      }
+    }
+
+    function drawLongyi(c, P, tp, sd, R) {
+      const D = R.design, s = R.s;
+      const T = p => [R.ax + p[0] * s, R.ay + p[1] * s];
+      const hipC = P.hipC, hipL = P.hipL, hipR = P.hipR;
+      const waistC = vadd(hipC, vmul(sd, -5));
+      const topF = vadd(waistC, vmul(tp, 44));
+      const topB = vadd(waistC, vmul(tp, -42));
+      const dN = vnorm(vsub(P.kneeL, hipL)), lenN = vlen(vsub(P.kneeL, hipL));
+      const dF = vnorm(vsub(P.kneeR, hipR)), lenF = vlen(vsub(P.kneeR, hipR));
+      // Hem model: part-way along each thigh + a straight-down drop, so the
+      // wrap hangs from the waist like cloth in EVERY pose — along-thigh-only
+      // hems collapse to a sliver when a knee raises, and stick out like a
+      // board when both thighs are horizontal.
+      let hemF = vadd(vadd(hipL, vadd(vmul(dN, lenN * 0.45), [0, lenN * 0.40])), vmul(tp, 18));
+      let hemB = vadd(vadd(hipR, vadd(vmul(dF, lenF * 0.45), [0, lenF * 0.40])), vmul(tp, -15));
+      // guarantee a minimum skirt width
+      const hemDist = vlen(vsub(hemF, hemB));
+      if (hemDist < 56) {
+        const push = (56 - hemDist) / 2;
+        hemF = vadd(hemF, vmul(dN, push));
+        hemB = vadd(hemB, vmul(dF, push));
+      }
+      const dAvg = vnorm(vadd(dN, dF));
+      let hemM = vadd(vadd(vmul(vadd(hemF, hemB), 0.5), vmul(dAvg, 16)), [0, 24]);
+      hemM = [hemM[0], Math.max(hemM[1], Math.max(hemF[1], hemB[1]) + 16)];
+      const polyW = [topF, hemF, hemM, hemB, topB];
+      const polyS = polyW.map(T);
+      // shadow underlay
+      poly(c, polyS.map(p => [p[0], p[1] + 5 * s]), rgb(D.lyDark, 0.5));
+      // pattern, clipped to the wrap
+      c.save();
+      c.beginPath();
+      c.moveTo(polyS[0][0], polyS[0][1]);
+      for (let i = 1; i < polyS.length; i++) c.lineTo(polyS[i][0], polyS[i][1]);
+      c.closePath(); c.clip();
+      const xs = polyS.map(p => p[0]), ys = polyS.map(p => p[1]);
+      const bx0 = Math.min(...xs) - 46, bx1 = Math.max(...xs) + 46;
+      const by0 = Math.min(...ys) - 46, by1 = Math.max(...ys) + 46;
+      c.fillStyle = rgb(D.lyBase); c.fillRect(bx0, by0, bx1 - bx0, by1 - by0);
+      const cenS = T(hipC);
+      const ux = tp[0], uy = tp[1];
+      const vx = dAvg[0], vy = dAvg[1];
+      const span = (bx1 - bx0) + (by1 - by0);
+      if (D.pattern === 'acheik') {
+        // horizontal wavy bands (acheik) following the thigh direction
+        for (let off = -span, i = 0; off < span; off += 21 * s, i++) {
+          c.beginPath();
+          for (let t = -span; t <= span; t += 14) {
+            const wob = Math.sin(t * 0.055) * 4.5 * s;
+            const px = cenS[0] + vx * off - ux * (-t) + ux * wob;
+            const py = cenS[1] + vy * off - uy * (-t) + uy * wob;
+            if (t === -span) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.strokeStyle = rgb(i % 2 ? D.lyStripe : D.lyDark);
+          c.lineWidth = Math.max(1, (i % 2 ? 4.5 : 6) * s); c.stroke();
+        }
+        for (let off = -span; off < span; off += 63 * s) {
+          c.beginPath();
+          for (let t = -span; t <= span; t += 14) {
+            const wob = Math.sin(t * 0.055) * 4.5 * s;
+            const px = cenS[0] + vx * (off + 8 * s) - ux * (-t) + ux * wob;
+            const py = cenS[1] + vy * (off + 8 * s) - uy * (-t) + uy * wob;
+            if (t === -span) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.strokeStyle = rgb(D.lyGold); c.lineWidth = Math.max(1, 1.6 * s); c.stroke();
+        }
+      } else if (D.pattern === 'stripes') {
+        for (let off = -span, i = 0; off < span; off += 18 * s, i++) {
+          const p0 = [cenS[0] + ux * off - vx * span, cenS[1] + uy * off - vy * span];
+          const p1 = [cenS[0] + ux * off + vx * span, cenS[1] + uy * off + vy * span];
+          c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]);
+          c.strokeStyle = rgb(i % 2 ? D.lyStripe : D.lyDark);
+          c.lineWidth = Math.max(1, (i % 2 ? 7 : 5) * s); c.stroke();
+        }
+        for (let off = -span; off < span; off += 54 * s) {
+          const p0 = [cenS[0] + ux * off - vx * span, cenS[1] + uy * off - vy * span];
+          const p1 = [cenS[0] + ux * off + vx * span, cenS[1] + uy * off + vy * span];
+          c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]);
+          c.strokeStyle = rgb(D.lyGold); c.lineWidth = Math.max(1, 1.6 * s); c.stroke();
+        }
+      } else { // tartan
+        for (let off = -span, i = 0; off < span; off += 19 * s, i++) {
+          const col = rgb(i % 2 === 0 ? D.lyStripe : D.lyDark);
+          const wdt = Math.max(1, (i % 2 === 0 ? 6.5 : 4.5) * s);
+          let p0 = [cenS[0] + ux * off - vx * span, cenS[1] + uy * off - vy * span];
+          let p1 = [cenS[0] + ux * off + vx * span, cenS[1] + uy * off + vy * span];
+          c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.strokeStyle = col; c.lineWidth = wdt; c.stroke();
+          p0 = [cenS[0] + vx * off - ux * span, cenS[1] + vy * off - uy * span];
+          p1 = [cenS[0] + vx * off + ux * span, cenS[1] + vy * off + uy * span];
+          c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.strokeStyle = col; c.lineWidth = wdt; c.stroke();
+        }
+        for (let off = -span; off < span; off += 57 * s) {
+          let p0 = [cenS[0] + ux * off - vx * span, cenS[1] + uy * off - vy * span];
+          let p1 = [cenS[0] + ux * off + vx * span, cenS[1] + uy * off + vy * span];
+          c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.strokeStyle = rgb(D.lyGold); c.lineWidth = Math.max(1, 1.6 * s); c.stroke();
+          p0 = [cenS[0] + vx * off - ux * span, cenS[1] + vy * off - uy * span];
+          p1 = [cenS[0] + vx * off + ux * span, cenS[1] + vy * off + uy * span];
+          c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.strokeStyle = rgb(D.lyGold); c.lineWidth = Math.max(1, 1.6 * s); c.stroke();
+        }
+      }
+      c.restore();
+      // waistband + hem border
+      c.beginPath(); c.moveTo(...T(topF)); c.lineTo(...T(topB));
+      c.strokeStyle = rgb(D.lyDark); c.lineWidth = Math.max(1.5, 10 * s); c.stroke();
+      const hemLine = [T(hemF), T(hemM), T(hemB)];
+      c.beginPath(); c.moveTo(hemLine[0][0], hemLine[0][1]);
+      c.quadraticCurveTo(hemLine[1][0], hemLine[1][1] + 4 * s, hemLine[2][0], hemLine[2][1]);
+      c.strokeStyle = rgb(D.lyGold); c.lineWidth = Math.max(1.5, 7 * s); c.stroke();
+      if (D.female) {
+        // front flap panel of the htamein
+        const fc = T(vadd(waistC, vmul(tp, 30)));
+        const fb = T(vadd(vadd(waistC, vmul(tp, 26)), vmul(dAvg, 74)));
+        c.beginPath(); c.moveTo(fc[0] - 9 * s, fc[1]); c.lineTo(fc[0] + 9 * s, fc[1]);
+        c.lineTo(fb[0] + 7 * s, fb[1]); c.lineTo(fb[0] - 7 * s, fb[1]); c.closePath();
+        c.fillStyle = rgb(D.lyDark, 0.4); c.fill();
+        c.strokeStyle = rgb(D.lyGold, 0.8); c.lineWidth = Math.max(1, 1.4 * s); c.stroke();
+      } else {
+        // front waist knot
+        const kp = T(vadd(topF, vmul(sd, 4)));
+        c.beginPath(); c.ellipse(kp[0], kp[1], 10.5 * s, 8.4 * s, 0, 0, Math.PI * 2);
+        c.fillStyle = rgb([142, 31, 38]); c.fill();
+        poly(c, [[kp[0] - 7 * s, kp[1] + 5 * s], [kp[0] + 8 * s, kp[1] + 3 * s], [kp[0] + 1 * s, kp[1] + 25 * s]], rgb([142, 31, 38]));
+      }
+    }
+
+    function headR(P) {
+      return clamp(1.30 * vlen(vsub(P.nose, P.earC)), 48, 68);
+    }
+
+    function drawTails(c, P, Plag, R, f, colMain, colDark, LEN, W0) {
+      const s = R.s;
+      const T = p => [R.ax + p[0] * s, R.ay + p[1] * s];
+      const earC = P.earC;
+      const Rr = headR(P);
+      let hu = vperp(f);
+      if (hu[1] > 0) hu = vmul(hu, -1);
+      const B = vadd(earC, vadd(vmul(f, -1.22 * Rr), vmul(hu, 0.34 * Rr)));
+      const vel = Plag ? vsub(earC, Plag.earC) : [0, 0];
+      let sway = [-vel[0] * 1.15, -vel[1] * 0.35];
+      const sl = vlen(sway);
+      if (sl > 26) sway = vmul(sway, 26 / sl);
+      const hang = vnorm([-f[0] * 0.38, 1.0]);
+      const strands = LEN > 150 ? [[0, W0]] : [[-8.5, W0], [7.0, W0 * 0.9]];
+      for (let j = 0; j < strands.length; j++) {
+        const [lat, wBase] = strands[j];
+        const off = vmul(f, lat);
+        const p0 = vadd(B, off);
+        const p1 = vadd(vadd(p0, vmul(hang, LEN * 0.52)), vmul(sway, 0.45));
+        const p2 = vadd(vadd(p0, vmul(hang, LEN)), sway);
+        const curve = qbez(p0, p1, p2, 12);
+        const left = [], right = [];
+        for (let i = 0; i < curve.length; i++) {
+          const t = i / (curve.length - 1);
+          const d = vnorm(vsub(curve[Math.min(i + 1, curve.length - 1)], curve[Math.max(i - 1, 0)]));
+          const n = vperp(d);
+          const wdt = (wBase + (5.5 - wBase) * t) * s;
+          left.push([T(curve[i])[0] + n[0] * wdt / 2, T(curve[i])[1] + n[1] * wdt / 2]);
+          right.push([T(curve[i])[0] - n[0] * wdt / 2, T(curve[i])[1] - n[1] * wdt / 2]);
+        }
+        poly(c, left.concat(right.reverse()), j === 0 ? colDark : colMain);
+      }
+    }
+
+    function drawHead(c, P, R, f, Tnow) {
+      const D = R.design, s = R.s;
+      const T = p => [R.ax + p[0] * s, R.ay + p[1] * s];
+      const earC = P.earC, nose = P.nose;
+      const Rr = headR(P);
+      let hu = vperp(f);
+      if (hu[1] > 0) hu = vmul(hu, -1);
+      const SC = vadd(earC, vadd(vmul(f, -0.20 * Rr), vmul(hu, 0.10 * Rr)));
+      const ptAt = (cf, ch, rr) => T(vadd(SC, vadd(vmul(f, cf * rr), vmul(hu, ch * rr))));
+
+      if (D.hairStyle === 'bob') {
+        // back hair panel first (covers skull down to the jaw at the back)
+        const backPts = [];
+        for (let i = 0; i < 40; i++) {
+          const th = 2 * Math.PI * i / 40;
+          backPts.push(ptAt(Math.cos(th) * 1.10 - 0.10, Math.sin(th) * 1.18, Rr));
+        }
+        poly(c, backPts, rgb(D.hair));
+      }
+      // skull
+      const skull = [];
+      for (let i = 0; i < 44; i++) {
+        const th = 2 * Math.PI * i / 44;
+        let p = vadd(SC, vadd(vmul(f, Math.cos(th) * 1.02 * Rr), vmul(hu, Math.sin(th) * 1.13 * Rr)));
+        if (Math.cos(th) > 0.25 && Math.sin(th) < -0.25) p = vlerp(p, SC, 0.13);
+        skull.push(T(p));
+      }
+      poly(c, skull, rgb(D.skin));
+      // nose wedge
+      const bridge = vadd(SC, vadd(vmul(f, 0.90 * Rr), vmul(hu, 0.16 * Rr)));
+      const under = vadd(SC, vadd(vmul(f, 0.78 * Rr), vmul(hu, -0.16 * Rr)));
+      const tip = vadd(nose, vmul(f, 3));
+      poly(c, [T(bridge), T(tip), T(under)], rgb(D.skin));
+
+      if (D.hairStyle === 'gaungbaung') {
+        // wrapped headcloth: layered arcs over the top of the skull + back knot
+        for (let layer = 0; layer < 3; layer++) {
+          const ro = 1.14 - layer * 0.13, ri = ro - 0.115;
+          const outer = [], inner = [];
+          const N = 24;
+          for (let i = 0; i <= N; i++) {
+            const th = Math.PI * (1.06 - (i / N) * 1.18);
+            outer.push(ptAt(Math.cos(th) * ro, Math.sin(th) * ro * 1.13 + 0.10, Rr));
+          }
+          for (let i = N; i >= 0; i--) {
+            const th = Math.PI * (1.06 - (i / N) * 1.18);
+            inner.push(ptAt(Math.cos(th) * ri, Math.sin(th) * ri * 1.13 + 0.10, Rr));
+          }
+          poly(c, outer.concat(inner), rgb(layer === 1 ? D.wrapDark : D.wrap));
+        }
+        const knotP = ptAt(-1.02, 0.30, Rr);
+        c.beginPath(); c.ellipse(knotP[0], knotP[1], 0.20 * Rr * s, 0.16 * Rr * s, 0, 0, Math.PI * 2);
+        c.fillStyle = rgb(D.wrapDark); c.fill();
+        const tailP = ptAt(-1.06, -0.28, Rr);
+        poly(c, [[knotP[0] - 4 * s, knotP[1]], [knotP[0] + 5 * s, knotP[1] + 2 * s], [tailP[0], tailP[1]]], rgb(D.wrap));
+        // thanaka: cheek patch + forehead smear + nose bridge
+        const cheek = ptAt(0.42, -0.30, Rr);
+        c.beginPath(); c.ellipse(cheek[0], cheek[1], 0.26 * Rr * s, 0.20 * Rr * s, -0.3, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(243,231,196,0.66)'; c.fill();
+        const fore = ptAt(0.05, 0.52, Rr);
+        c.beginPath(); c.ellipse(fore[0], fore[1], 0.17 * Rr * s, 0.10 * Rr * s, 0, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(243,231,196,0.5)'; c.fill();
+      } else if (D.hairStyle === 'bun') {
+        drawHairCap(c, P, R, f, hu, SC, Rr, 0.865);
+        const bunC = ptAt(-0.74, 0.74, Rr);
+        c.beginPath(); c.arc(bunC[0], bunC[1], 0.40 * Rr * s, 0, Math.PI * 2);
+        c.fillStyle = rgb(D.hair); c.fill();
+        c.beginPath(); c.arc(bunC[0] - 0.1 * Rr * s, bunC[1] - 0.12 * Rr * s, 0.30 * Rr * s, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(255,255,255,0.10)'; c.fill();
+        // flower at the bun
+        const fl = ptAt(-1.02, 0.94, Rr);
+        for (let i = 0; i < 5; i++) {
+          const a = i / 5 * Math.PI * 2 + 0.5;
+          const px = fl[0] + Math.cos(a) * 0.16 * Rr * s, py = fl[1] + Math.sin(a) * 0.16 * Rr * s;
+          c.beginPath(); c.ellipse(px, py, 0.13 * Rr * s, 0.09 * Rr * s, a, 0, Math.PI * 2);
+          c.fillStyle = rgb(D.flower); c.fill();
+        }
+        c.beginPath(); c.arc(fl[0], fl[1], 0.075 * Rr * s, 0, Math.PI * 2);
+        c.fillStyle = rgb([245, 197, 66]); c.fill();
+      } else if (D.hairStyle === 'bob') {
+        // fringe cap with a straight lower edge + side braid over the shoulder
+        const outer = [], inner = [];
+        const N = 26;
+        for (let i = 0; i <= N; i++) {
+          const th = Math.PI * (1.03 - (i / N) * 1.10);
+          outer.push(ptAt(Math.cos(th) * 1.09, Math.sin(th) * 1.20, Rr));
+        }
+        for (let i = N; i >= 0; i--) {
+          const th = Math.PI * (1.03 - (i / N) * 1.10);
+          inner.push(ptAt(Math.cos(th) * 1.09, Math.sin(th) * 0.52, Rr));
+        }
+        poly(c, outer.concat(inner), rgb(D.hair));
+        // braid: bead chain from BEHIND the ear down behind the shoulder
+        // (starting at the ear itself drops the beads onto the cheek)
+        const braidTop = vadd(P.earC, vadd(vmul(f, -Rr * 0.62), [0, Rr * 0.38]));
+        const braidBot = vadd(P.shL, vadd(vmul(f, -16), [0, 30]));
+        for (let i = 0; i < 4; i++) {
+          const t = i / 3;
+          const bp = T(vadd(vlerp(braidTop, braidBot, t), [Math.sin(t * 2.4) * 5, i * 7]));
+          c.beginPath(); c.arc(bp[0], bp[1], (0.13 - i * 0.01) * Rr * s, 0, Math.PI * 2);
+          c.fillStyle = rgb(D.hair); c.fill();
+          if (i === 3) {
+            c.beginPath(); c.arc(bp[0], bp[1] + 9 * s, 3.4 * s, 0, Math.PI * 2);
+            c.fillStyle = rgb(D.lyGold); c.fill();
+          }
+        }
+      } else {
+        // 'band' (Ko Ko) and 'ponytail' (May Thu): spiky hair cap
+        drawHairCap(c, P, R, f, hu, SC, Rr, 0.845);
+        if (D.hairStyle === 'band') {
+          const A = ptAt(0.97, 0.42, Rr), B = ptAt(-1.06, 0.33, Rr), M = ptAt(0, 0.52, Rr);
+          c.beginPath(); c.moveTo(A[0], A[1]); c.quadraticCurveTo(M[0], M[1], B[0], B[1]);
+          c.strokeStyle = rgb(D.band); c.lineWidth = Math.max(2, 0.30 * Rr * s); c.lineCap = 'round'; c.stroke();
+          c.beginPath(); c.ellipse(B[0], B[1], 0.17 * Rr * s, 0.14 * Rr * s, 0, 0, Math.PI * 2);
+          c.fillStyle = rgb(D.bandDark); c.fill();
+        } else if (D.hairStyle === 'ponytail') {
+          const tie = ptAt(-0.95, 0.55, Rr);
+          c.beginPath(); c.ellipse(tie[0], tie[1], 0.13 * Rr * s, 0.09 * Rr * s, 0, 0, Math.PI * 2);
+          c.fillStyle = rgb([201, 162, 39]); c.fill();
+        }
+      }
+
+      // eye + brow + mouth
+      const eye = T(P.eyeL);
+      c.beginPath(); c.ellipse(eye[0], eye[1], 5.2 * s, 3.0 * s, 0, 0, Math.PI * 2);
+      c.fillStyle = '#1e140f'; c.fill();
+      if (D.female) {
+        const l0 = [eye[0] - 6 * s, eye[1] - 4.5 * s], l1 = [eye[0] + 4 * s, eye[1] - 6.5 * s];
+        c.beginPath(); c.moveTo(l0[0], l0[1]); c.lineTo(l1[0], l1[1]);
+        c.strokeStyle = '#1e140f'; c.lineWidth = Math.max(1, 1.6 * s); c.stroke();
+        const bl = ptAt(0.30, -0.34, Rr);
+        c.beginPath(); c.ellipse(bl[0], bl[1], 0.20 * Rr * s, 0.13 * Rr * s, 0, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(255,110,110,0.13)'; c.fill();
+      }
+      const b0 = T(vadd(P.eyeL, vadd(vmul(f, -8), vmul(hu, 10.5))));
+      const b1 = T(vadd(P.eyeL, vadd(vmul(f, 9), vmul(hu, 11.5))));
+      c.beginPath(); c.moveTo(b0[0], b0[1]); c.lineTo(b1[0], b1[1]);
+      c.strokeStyle = rgb(D.hair); c.lineWidth = Math.max(1, 3.6 * s); c.stroke();
+      const mouth = vlerp(P.mouth, earC, 0.18);
+      const m0 = T(vadd(mouth, vmul(f, -4.5))), m1 = T(vadd(mouth, vmul(f, 5.5)));
+      c.beginPath(); c.moveTo(m0[0], m0[1]); c.lineTo(m1[0], m1[1]);
+      c.strokeStyle = D.female ? '#b5543f' : '#8a5a40'; c.lineWidth = Math.max(1, 3 * s); c.stroke();
+    }
+
+    function drawHairCap(c, P, R, f, hu, SC, Rr, base) {
+      const s = R.s;
+      const T = p => [R.ax + p[0] * s, R.ay + p[1] * s];
+      const outer = [], inner = [];
+      const N = 26;
+      for (let i = 0; i <= N; i++) {
+        const th = Math.PI * (186 - i * (176 / N)) / 180;
+        outer.push(T(vadd(SC, vadd(vmul(f, Math.cos(th) * 1.06 * Rr), vmul(hu, Math.sin(th) * 1.17 * Rr)))));
+      }
+      for (let i = 0; i <= N; i++) {
+        const th = Math.PI * (10 + i * (176 / N)) / 180;
+        const rr = Rr * (i % 2 === 0 ? base : base + 0.04);
+        inner.push(T(vadd(SC, vadd(vmul(f, Math.cos(th) * 1.06 * Rr), vmul(hu, Math.sin(th) * 1.17 * rr)))));
+      }
+      poly(c, outer.concat(inner), rgb(R.design.hair));
+    }
+
+    function drawDazed(c, P, R, Tnow) {
+      const s = R.s;
+      const hx = R.ax + P.earC[0] * s, hy = R.ay + P.earC[1] * s - 66 * s;
+      c.save();
+      c.fillStyle = '#ffd94d';
+      c.font = `700 ${Math.round(17 * s * 2)}px Outfit, sans-serif`;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let i = 0; i < 3; i++) {
+        const a = Tnow * 5 + i * (Math.PI * 2 / 3);
+        const x = hx + Math.cos(a) * 36 * s, y = hy + Math.sin(a) * 12 * s;
+        c.globalAlpha = clamp(R.dazed, 0, 1);
+        c.fillText('✦', x, y);
+      }
+      c.restore();
+    }
+
+    // ================= Scene art (drawn on the canvas) =================
+    const crowdSeeds = [];
+    for (let i = 0; i < 46; i++) crowdSeeds.push({ x: (i + 0.5) * (SW / 46), ph: (i * 1.37) % (Math.PI * 2), hue: (i * 47) % 360, row: i % 2 });
+    const lanterns = [
+      { x: 128, y: 420, sp: 0.9, ph: 0.4 }, { x: 838, y: 356, sp: 1.1, ph: 2.2 },
+      { x: 700, y: 540, sp: 0.8, ph: 4.1 }, { x: 196, y: 660, sp: 1.0, ph: 1.3 },
+      { x: 884, y: 720, sp: 0.95, ph: 5.0 }, { x: 66, y: 810, sp: 0.85, ph: 3.3 },
+      { x: 452, y: 470, sp: 0.9, ph: 2.8 }, { x: 300, y: 900, sp: 1.05, ph: 0.9 }
+    ];
+    const starSeeds = [];
+    for (let i = 0; i < 70; i++) starSeeds.push({ x: (i * 137.5) % SW, y: (i * 53.7) % 750, r: 0.8 + (i % 3) * 0.6, ph: i * 0.7 });
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function drawPagoda(c, x, baseY, w, hgt, col) {
+      c.fillStyle = col;
+      const levels = 5;
+      for (let i = 0; i < levels; i++) {
+        const t = i / levels;
+        const lw = w * (1 - t * 0.62), ly = baseY - hgt * t;
+        c.fillRect(x - lw / 2, ly - hgt / levels * 0.42, lw, hgt / levels * 0.42);
+        c.fillRect(x - lw * 0.36, ly - hgt / levels * 0.78, lw * 0.72, hgt / levels * 0.4);
+      }
+      c.fillRect(x - 2.5, baseY - hgt - 26, 5, 30);
+      c.beginPath(); c.arc(x, baseY - hgt - 28, 5, 0, Math.PI * 2); c.fill();
+    }
+
+    function drawPoleScene(c, x, top, bot, showBag) {
+      // golden bamboo pole with rings + cross mast + flag + prize bag
+      const grad = c.createLinearGradient(x - POLE_HW, 0, x + POLE_HW, 0);
+      grad.addColorStop(0, '#8a5a14'); grad.addColorStop(0.28, '#d9a521');
+      grad.addColorStop(0.52, '#ffe27a'); grad.addColorStop(0.78, '#c8911b'); grad.addColorStop(1, '#7a4d10');
+      c.fillStyle = grad;
+      c.fillRect(x - POLE_HW, top, POLE_HW * 2, bot - top);
+      c.fillStyle = 'rgba(90,55,8,0.55)';
+      for (let y = top + 34; y < bot - 8; y += 46) c.fillRect(x - POLE_HW, y, POLE_HW * 2, 3.4);
+      c.fillStyle = 'rgba(255,255,255,0.20)';
+      c.fillRect(x - POLE_HW + 4, top, 4, bot - top);
+      // mast + flag
+      c.fillStyle = '#8a5a14';
+      c.fillRect(x - 3, top - 56, 6, 58);
+      c.fillRect(x - 30, top - 50, 76, 7);
+      c.fillStyle = '#d9232e';
+      c.beginPath();
+      c.moveTo(x + 3, top - 56); c.lineTo(x + 44, top - 47); c.lineTo(x + 3, top - 37);
+      c.closePath(); c.fill();
+      // prize bag (hidden once the winner has grabbed it)
+      if (showBag === false) return;
+      const bx = x + 16, by = top - 34;
+      c.strokeStyle = '#7a4d10'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(bx, by - 18); c.lineTo(bx, by - 4); c.stroke();
+      const bg = c.createRadialGradient(bx - 5, by + 4, 3, bx, by + 8, 20);
+      bg.addColorStop(0, '#ffdf6b'); bg.addColorStop(1, '#c8911b');
+      c.fillStyle = bg;
+      c.beginPath();
+      c.moveTo(bx, by - 4);
+      c.bezierCurveTo(bx - 17, by + 2, bx - 15, by + 22, bx, by + 24);
+      c.bezierCurveTo(bx + 15, by + 22, bx + 17, by + 2, bx, by - 4);
+      c.closePath(); c.fill();
+      c.fillStyle = '#7a4d10';
+      c.font = '700 15px Outfit, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('$', bx, by + 11);
+    }
+
+    function drawScene(c, Tnow) {
+      const sky = c.createLinearGradient(0, 0, 0, SH);
+      sky.addColorStop(0, '#05081e'); sky.addColorStop(0.55, '#141038');
+      sky.addColorStop(0.8, '#3a1c3f'); sky.addColorStop(1, '#54300f');
+      c.fillStyle = sky; c.fillRect(0, 0, SW, SH);
+      c.fillStyle = '#fff';
+      for (const st of starSeeds) {
+        c.globalAlpha = 0.35 + 0.3 * Math.sin(Tnow * 1.4 + st.ph);
+        c.beginPath(); c.arc(st.x, st.y, st.r, 0, Math.PI * 2); c.fill();
+      }
+      c.globalAlpha = 1;
+      // moon
+      const mg = c.createRadialGradient(846, 430, 8, 846, 430, 60);
+      mg.addColorStop(0, 'rgba(255,244,200,0.95)'); mg.addColorStop(0.35, 'rgba(255,240,190,0.5)'); mg.addColorStop(1, 'rgba(255,240,190,0)');
+      c.fillStyle = mg; c.fillRect(778, 362, 140, 140);
+      c.fillStyle = '#fdf3c4'; c.beginPath(); c.arc(846, 430, 26, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f3e3a1'; c.beginPath(); c.arc(838, 422, 6, 0, Math.PI * 2); c.fill();
+      // pagodas
+      drawPagoda(c, 120, 1236, 190, 330, 'rgba(10,8,26,0.85)');
+      drawPagoda(c, 838, 1236, 240, 430, 'rgba(8,6,22,0.9)');
+      drawPagoda(c, 470, 1236, 150, 210, 'rgba(12,10,30,0.55)');
+      // lanterns
+      for (const L of lanterns) {
+        const yy = L.y + Math.sin(Tnow * L.sp + L.ph) * 9;
+        const lg = c.createRadialGradient(L.x, yy, 2, L.x, yy, 30);
+        lg.addColorStop(0, 'rgba(255,180,80,0.85)'); lg.addColorStop(1, 'rgba(255,140,40,0)');
+        c.fillStyle = lg; c.fillRect(L.x - 32, yy - 32, 64, 64);
+        c.fillStyle = '#ff9d2e';
+        c.beginPath(); c.ellipse(L.x, yy, 13, 17, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#d9232e'; c.fillRect(L.x - 8, yy - 19, 16, 5); c.fillRect(L.x - 8, yy + 14, 16, 5);
+        c.strokeStyle = 'rgba(255,200,120,0.5)'; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(L.x, yy + 19); c.lineTo(L.x, yy + 27); c.stroke();
+      }
+      // ground
+      const gg = c.createLinearGradient(0, GROUND_Y - 26, 0, SH);
+      gg.addColorStop(0, '#5a3a16'); gg.addColorStop(0.25, '#3d2710'); gg.addColorStop(1, '#1c1106');
+      c.fillStyle = gg; c.fillRect(0, GROUND_Y - 26, SW, SH - GROUND_Y + 26);
+      c.fillStyle = 'rgba(255,210,90,0.20)';
+      c.beginPath(); c.ellipse(SW / 2, GROUND_Y + 4, SW * 0.52, 26, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#2a1a08'; c.fillRect(0, SH - 64, SW, 64);
+      // crowd (two bobbing rows at the bottom)
+      for (const sd of crowdSeeds) {
+        const yy = SH - 46 + sd.row * 22 + Math.sin(Tnow * 3.2 + sd.ph) * 2.4;
+        const rr = 11 - sd.row * 2;
+        c.fillStyle = `hsl(${sd.hue},55%,${34 + sd.row * 10}%)`;
+        c.beginPath(); c.arc(sd.x, yy, rr, 0, Math.PI * 2); c.fill();
+        c.fillStyle = `hsl(${(sd.hue + 40) % 360},45%,${22 + sd.row * 8}%)`;
+        roundRectPath(c, sd.x - rr - 2, yy + rr * 0.7, (rr + 2) * 2, 16, 6); c.fill();
+      }
+    }
+
+    // ================= Sound (WebAudio synth, ported from v4) =================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function tone(freq, dur, type, vol, slideTo) {
+      const ac = ensureAudio(); if (!ac) return;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, ac.currentTime);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur);
+      g.gain.setValueAtTime(vol, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + dur);
+    }
+    function noiseBurst(dur, vol, freq) {
+      const ac = ensureAudio(); if (!ac) return;
+      const len = Math.floor(ac.sampleRate * dur);
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ac.createBufferSource(); src.buffer = buf;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 900; f.Q.value = 0.8;
+      const g = ac.createGain(); g.gain.value = vol;
+      src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+    }
+    const sfx = {
+      boost() { tone(520, 0.16, 'triangle', 0.16, 880); },
+      turbo() { tone(300, 0.4, 'sawtooth', 0.10, 1200); tone(600, 0.3, 'triangle', 0.10, 1500); },
+      slip() { tone(700, 0.45, 'sine', 0.14, 120); noiseBurst(0.25, 0.10, 700); },
+      splash() { noiseBurst(0.4, 0.16, 1100); tone(240, 0.25, 'sine', 0.08, 90); },
+      rocket() { noiseBurst(0.7, 0.14, 500); tone(180, 0.7, 'sawtooth', 0.10, 900); },
+      win() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.35, 'triangle', 0.16), i * 110)); noiseBurst(0.5, 0.06, 3000); },
+      pop() { tone(880, 0.07, 'square', 0.06); }
+    };
+
+    // ================= DOM refs =================
+    const $ = id => document.getElementById(id);
+    const labelLayer = $('label-layer'), feedEl = $('comment-feed'), popupEl = $('gift-popup'),
+      bannerEl = $('event-banner'), toastEl = $('troll-toast'), winnerCardEl = $('winner-card'),
+      overlayEl = $('winner-overlay'), leaderRowsEl = $('hb-list'), top3El = $('top3-bar'),
+      viewerEl = $('viewer-count'), champLineEl = $('champion-line');
+    const stageEl = $('stage-wrap'), panelEl = $('control-panel'), drawerBtn = $('panel-toggle');
+    const fmtPct = h => (h / POLE_HEIGHT * 100).toFixed(0);
+    const fmtM = h => (h / POLE_HEIGHT * 10).toFixed(1);
+
+    // ================= Race state =================
+    const racers = RACERS.map((r, i) => ({
+      idx: i, name: r.name, colorCss: '#' + r.color.toString(16).padStart(6, '0'),
+      design: DESIGNS[i],
+      height: 0.5 + i * 0.3, vel: 0, pace: 0.78 + Math.random() * 0.26,
+      phase: Math.random() * 6, phaseDrive: 0, speedMul: 1,
+      sandyTimer: 0, turboTimer: 0, oilTimer: 0, rocketTimer: 0,
+      wins: 0, finished: false, finishTime: 0,
+      slipT: 0, dazed: 0, splashT: 0,
+      state: 'idle', stateT: 0, winT: 0, celebrate: false,
+      lastDrive: 0, lag: null, lagN: null, slipLag: null,
+      tagEl: null, rowEl: null
+    }));
+    let hallOfFame = [];
+    let winner = null, celebrateTimer = 0, roundTime = 0, winOverlayTimer = null;
+    let viewerCount = 340 + Math.floor(Math.random() * 180);
+    let fireworks = [], confetti = [], splashes = [];
+    let demoTimer = 1.2, demoCommentTimer = 2.5, lastTs = null, hudAcc = 1;
+    let frozen = false, frozenT = 12.35;
+
+    // climber tags
+    racers.forEach(r => {
+      const el = document.createElement('div');
+      el.className = 'climber-tag';
+      el.style.setProperty('--c', r.colorCss);
+      el.innerHTML = `<span class="tag-crown">👑</span><span class="nm">${r.name}</span>`;
+      labelLayer.appendChild(el);
+      r.tagEl = el;
+    });
+    // leaderboard rows
+    racers.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'hb-row';
+      row.innerHTML = `<span class="hb-name">${r.name}</span><span class="hb-pct">0%</span>`;
+      leaderRowsEl.appendChild(row);
+      r.rowEl = row;
+    });
+    function updateCrowd() { viewerEl.textContent = viewerCount.toLocaleString('en-US'); }
+    updateCrowd();
+
+    function sortedRacers() { return [...racers].sort((a, b) => b.height - a.height); }
+    function leader() { return sortedRacers()[0]; }
+
+    function resetRound() {
+      racers.forEach((r, i) => {
+        r.height = 0.5 + i * 0.3; r.vel = 0; r.pace = 0.78 + Math.random() * 0.26;
+        r.sandyTimer = r.turboTimer = r.oilTimer = r.rocketTimer = 0;
+        r.finished = false; r.celebrate = false; r.state = 'idle'; r.stateT = 0;
+        r.slipT = 0; r.dazed = 0; r.splashT = 0; r.phase = Math.random() * 6;
+        r.tagEl.classList.remove('sand', 'oil', 'rocket');
+      });
+      winner = null; celebrateTimer = 0; roundTime = 0;
+      clearTimeout(winOverlayTimer);
+      overlayEl.classList.remove('show');
+      bannerEl.classList.remove('show');
+    }
+
+    // ================= FX =================
+    function spawnFirework(x, y, big) {
+      const colors = ['#ffd94d', '#ff5d73', '#5dd6ff', '#7dff8a', '#ff9d2e', '#c792ff'];
+      const n = big ? 46 : 26;
+      const parts = [];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+        const sp = (big ? 130 : 90) * (0.4 + Math.random() * 0.8);
+        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 0.9 + Math.random() * 0.7, col: colors[i % colors.length], r: 2 + Math.random() * 2 });
+      }
+      fireworks.push({ parts });
+    }
+    function spawnConfetti(x, y, n) {
+      const colors = ['#ffd94d', '#ff5d73', '#5dd6ff', '#7dff8a', '#ffffff'];
+      for (let i = 0; i < n; i++) confetti.push({
+        x: x + (Math.random() - 0.5) * 60, y: y + (Math.random() - 0.5) * 20,
+        vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 160,
+        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 9,
+        col: colors[i % colors.length], life: 0, max: 1.6 + Math.random()
+      });
+    }
+    function spawnSplash(x, y, n) {
+      const parts = [];
+      for (let i = 0; i < n; i++) parts.push({
+        x: x + (Math.random() - 0.5) * 56, y, vx: (Math.random() - 0.5) * 190,
+        vy: -120 - Math.random() * 220, life: 0, max: 0.5 + Math.random() * 0.4, r: 2 + Math.random() * 3.4
+      });
+      splashes.push({ parts });
+    }
+    function drawFX(dt) {
+      for (const fw of fireworks) for (const p of fw.parts) {
+        p.life += dt; if (p.life > p.max) continue;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 130 * dt; p.vx *= (1 - 0.7 * dt);
+        const a = 1 - p.life / p.max;
+        ctx.globalAlpha = a; ctx.fillStyle = p.col;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      fireworks = fireworks.filter(fw => fw.parts.some(p => p.life <= p.max));
+      for (const cf of confetti) {
+        cf.life += dt; if (cf.life > cf.max) continue;
+        cf.x += cf.vx * dt; cf.y += cf.vy * dt; cf.vy += 300 * dt; cf.vx *= (1 - 1.4 * dt); cf.rot += cf.vr * dt;
+        ctx.save(); ctx.translate(cf.x, cf.y); ctx.rotate(cf.rot);
+        ctx.globalAlpha = clamp(1.4 - cf.life / cf.max, 0, 1);
+        ctx.fillStyle = cf.col; ctx.fillRect(-4, -2.4, 8, 4.8);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      confetti = confetti.filter(cf => cf.life <= cf.max);
+      for (const sp of splashes) for (const p of sp.parts) {
+        p.life += dt; if (p.life > p.max) continue;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 620 * dt;
+        ctx.globalAlpha = 0.85 * (1 - p.life / p.max);
+        ctx.fillStyle = '#bfe8ff';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      splashes = splashes.filter(sp => sp.parts.some(p => p.life <= p.max));
+    }
+
+    // ================= UI feedback =================
+    let popupTimer = null;
+    const popupCombo = {};
+    function showGiftPopup(icon, line1, line2, ms) {
+      const key = icon + line1;
+      const now = performance.now();
+      popupCombo[key] = (popupCombo[key] && now - (popupCombo[key].t || 0) < 3000) ? popupCombo[key] : { n: 0, t: 0 };
+      popupCombo[key].n++; popupCombo[key].t = now;
+      $('gp-icon').textContent = icon;
+      $('gp-line1').textContent = line1;
+      $('gp-line2').textContent = line2;
+      $('gp-count').textContent = 'x ' + popupCombo[key].n;
+      popupEl.classList.add('show');
+      clearTimeout(popupTimer);
+      popupTimer = setTimeout(() => popupEl.classList.remove('show'), ms || 2600);
+    }
+    let toastTimer = null;
+    function showToast(icon, title, desc) {
+      $('tt-ic').textContent = icon;
+      $('tt-title').textContent = title;
+      $('tt-desc').textContent = desc || '';
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+    let bannerTimer = null;
+    function showBanner(title, desc, ms) {
+      $('ev-title').textContent = title;
+      $('ev-desc').textContent = desc || '';
+      bannerEl.classList.add('show');
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => bannerEl.classList.remove('show'), ms || 2600);
+    }
+    function addComment(user, text, kind) {
+      const row = document.createElement('div');
+      row.className = 'comment-row' + (kind ? ' ' + kind : '');
+      row.innerHTML = `<span class="cu">${user}</span> ${text}`;
+      feedEl.appendChild(row);
+      while (feedEl.children.length > 5) feedEl.removeChild(feedEl.firstChild);
+      requestAnimationFrame(() => row.classList.add('in'));
+    }
+    function updateHUD() {
+      const sorted = sortedRacers();
+      top3El.innerHTML = sorted.slice(0, 3).map((r, i) =>
+        `<div class="medal-chip${i === 0 ? ' first' : ''}"><span class="medal">${['🥇', '🥈', '🥉'][i]}</span><span class="mc-name">${r.name}</span><span class="mc-m">${fmtM(r.height)}m</span></div>`).join('');
+      sorted.forEach((r, pos) => {
+        r.rowEl.querySelector('.hb-pct').textContent = fmtPct(r.height) + '%';
+        r.rowEl.classList.toggle('leader', pos === 0);
+        leaderRowsEl.appendChild(r.rowEl); // re-append in rank order
+      });
+      const lead = winner || sorted[0];
+      champLineEl.textContent = winner
+        ? '👑 ချန်ပီယံ — ' + winner.name
+        : '👑 ' + sorted[0].name + ' ဦးဆောင်နေ • ချန်ပီယံ — ဆုအိတ် အရင် ဆွတ်ခူးသူ';
+      $('wc-title').textContent = winner ? 'အနိုင်ရရှိသူ' : 'ဦးဆောင်နေသူ';
+      $('wc-name').textContent = lead.name;
+      $('wc-pct').textContent = fmtPct(lead.height) + '%';
+      $('wc-initial').textContent = lead.name.charAt(0);
+      $('wc-band').style.background = lead.colorCss;
+    }
+
+    // ================= Gifts / events (v4 race logic) =================
+    function boostRacer(r, user, sandy) {
+      r.sandyTimer = Math.max(r.sandyTimer, sandy ? 2.4 : 1.2);
+      r.vel = Math.max(r.vel, sandy ? 2.4 : 1.55);
+      r.height += sandy ? 1.4 : 1.0;
+    }
+    function applyTurbo(r, user) {
+      r.turboTimer = 4.5; r.sandyTimer = Math.max(r.sandyTimer, 4.5);
+      r.vel = Math.max(r.vel, 3.8); r.height += 2.4;
+      showGiftPopup('🌹', user, `${r.name} — နှင်းဆီ Turbo! 🚀`, 2600);
+      sfx.turbo();
+    }
+    function applyOil(target, user) {
+      target.oilTimer = 3.5; target.vel = -5.4; target.dazed = 1.0;
+      if (target.state === 'climb') { target.state = 'slip'; target.stateT = 0; target.slipLag = target.lag; }
+      spawnSplash(POLE_X[target.idx] + 40, hipY(target.height) + 90, 22);
+      showToast('🍦', 'ဆီလောင်း Troll!', `${user} က လောင်း — ${target.name} ချော်ကျ! 😂`);
+      showGiftPopup('🍦', user, `${target.name} — ရေခဲမုန့် ဆီချော်! 🧴`, 2600);
+      sfx.slip();
+    }
+    function applySplashTroll(user) {
+      const top3 = sortedRacers().slice(0, 3);
+      const target = top3[Math.floor(Math.random() * top3.length)];
+      target.vel = -3.4; target.dazed = 1.0;
+      if (target.state === 'climb') { target.state = 'slip'; target.stateT = 0; target.slipLag = target.lag; }
+      spawnSplash(POLE_X[target.idx] + 40, hipY(target.height) + 60, 26);
+      showToast('💦', 'ရေပက် Troll!', `${user} က ပက် — ${target.name} ရေစို! 😆`);
+      showGiftPopup('🍩', user, `${target.name} — ဒိုးနပ် ရေပက်ခံရ! 💦`, 2600);
+      sfx.splash();
+      return target;
+    }
+    function applyRocket(r, user) {
+      r.rocketTimer = 4.5; r.turboTimer = Math.max(r.turboTimer, 4.5); r.sandyTimer = Math.max(r.sandyTimer, 4.5);
+      r.vel = Math.max(r.vel, 6.2); r.height += 5.8;
+      spawnConfetti(POLE_X[r.idx] + 40, hipY(r.height), 26);
+      showGiftPopup('🚀', user, `${r.name} — ဒုံးပျံ ပျံတက်! 🔥`, 3000);
+      sfx.rocket();
+    }
+    function pickTargetRacer(user) {
+      const h = [...user].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+      return racers[h % racers.length];
+    }
+    function handleEvent(ev) {
+      if (!ev || !ev.type) return;
+      const user = ev.user || ev.username || 'Viewer';
+      const text = (ev.text || '').trim();
+      viewerCount += Math.floor(Math.random() * 3);
+      updateCrowd();
+      if (ev.type === 'like') {
+        const r = leader();
+        boostRacer(r, user, false);
+        showGiftPopup('❤️', user, `${r.name} — Like အားတက်!`, 1600);
+        sfx.boost();
+        return;
+      }
+      if (ev.type === 'comment') {
+        const m = text.match(/^[1-5]$/);
+        if (m) {
+          const r = racers[parseInt(m[0], 10) - 1];
+          boostRacer(r, user, true);
+          addComment(user, `${m[0]} — ${r.name} ကို အားပေး! 💪`, 'join');
+          showGiftPopup('💬', user, `${r.name} ကို အားပေး! (+အား)`, 1800);
+          sfx.boost();
+        } else if (text) {
+          addComment(user, text);
+        }
+        return;
+      }
+      if (ev.type === 'gift') {
+        const gift = (ev.gift || ev.giftName || '').toLowerCase();
+        if (gift.includes('rose')) { applyTurbo(pickTargetRacer(user), user); return; }
+        if (gift.includes('ice') || gift.includes('cream')) { applyOil(leader(), user); return; }
+        if (gift.includes('donut') || gift.includes('doughnut') || gift.includes('water')) { applySplashTroll(user); return; }
+        if (gift.includes('rocket')) { applyRocket(pickTargetRacer(user), user); return; }
+        if (gift.includes('gg') || gift.includes('galaxy') || gift.includes('lion') || gift.includes('whale')) { applyRocket(pickTargetRacer(user), user); return; }
+        const r = pickTargetRacer(user);
+        boostRacer(r, user, true);
+        showGiftPopup('🎁', user, `${r.name} — လက်ဆောင် အားတက်!`, 2000);
+        sfx.boost();
+      }
+    }
+    // Public LIVE-wiring interface (same shape as the other games)
+    window.triggerTikTokEvent = function (type, username, avatarUrl, extra) {
+      const ev = { type, user: username || 'Viewer', avatarUrl: avatarUrl || '' };
+      if (extra) {
+        if (extra.giftName) ev.gift = extra.giftName;
+        if (extra.text) ev.text = extra.text;
+        if (extra.comment) ev.text = extra.comment;
+      }
+      handleEvent(ev);
+    };
+    window.addEvent = function (ev) { handleEvent(ev); };
+
+    // ================= Demo simulation =================
+    const DEMO_COMMENTS = ['တက်ဟေ့ တက်! 🔥', 'Ko Ko အားပေး 💪', 'အရမ်းမြန်တယ်!', 'ဆီချော်တော့မယ် 😂', 'Rose ပို့လိုက်ပြီ 🌹', 'May Thu လေး မြန်မြန်တက်', 'ဟေ့ ဟေ့ ချော်ကျတော့မယ်', 'အောင်အောင် ရေ အားတင်း!', 'ပျော်စရာကြီး 😆', 'ထိပ်ဆုံးက ဘယ်သူလဲ'];
+    function demoTick(dt) {
+      if (!demoEnabled || winner) return;
+      demoTimer -= dt;
+      if (demoTimer <= 0) {
+        demoTimer = 0.32 + Math.random() * 0.45;
+        const user = DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)];
+        const roll = Math.random();
+        if (roll < 0.72) handleEvent({ type: 'like', user });
+        else if (roll < 0.84) handleEvent({ type: 'gift', gift: 'rose', user });
+        else if (roll < 0.92) handleEvent({ type: 'gift', gift: 'icecream', user });
+        else if (roll < 0.97) handleEvent({ type: 'gift', gift: 'donut', user });
+        else handleEvent({ type: 'gift', gift: 'rocket', user });
+        viewerCount += Math.floor(Math.random() * 5) - 1;
+        updateCrowd();
+      }
+      demoCommentTimer -= dt;
+      if (demoCommentTimer <= 0) {
+        demoCommentTimer = 2.2 + Math.random() * 2.4;
+        const user = DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)];
+        if (Math.random() < 0.45) {
+          handleEvent({ type: 'comment', user, text: String(1 + Math.floor(Math.random() * 5)) });
+        } else {
+          handleEvent({ type: 'comment', user, text: DEMO_COMMENTS[Math.floor(Math.random() * DEMO_COMMENTS.length)] });
+        }
+      }
+    }
+
+    // ================= Race update =================
+    function updateRacer(r, dt) {
+      r.stateT += dt;
+      if (r.sandyTimer > 0) r.sandyTimer -= dt;
+      if (r.turboTimer > 0) r.turboTimer -= dt;
+      if (r.rocketTimer > 0) r.rocketTimer -= dt;
+      if (r.dazed > 0) r.dazed = Math.max(0, r.dazed - dt * 0.8);
+      if (r.oilTimer > 0) {
+        r.oilTimer -= dt;
+        if (r.oilTimer <= 0 && r.state === 'slip') { r.state = 'climb'; r.stateT = 0; }
+      }
+      const ratio = r.height / POLE_HEIGHT;
+      let grav = 0.55 + (ratio > 0.6 ? (ratio - 0.6) * 3.2 : 0);
+      if (r.sandyTimer > 0) grav *= 0.15;
+      if (r.oilTimer > 0) grav *= 2.8;
+      if (r.rocketTimer > 0) grav -= 3.0;
+      const trailerBoost = leader() !== r ? Math.min(1.35, 1 + Math.max(0, leader().height - r.height) * 0.022) : 1;
+      const drive = (r.turboTimer > 0 ? 1.5 : 1.0) * r.pace * trailerBoost;
+      r.vel += (drive - grav) * dt * 1.55;
+      r.vel = clamp(r.vel, r.oilTimer > 0 ? -7.5 : -0.35, 7.0);
+      r.height += r.vel * dt;
+      r.height = clamp(r.height, 0, POLE_HEIGHT);
+      // animation state
+      if (!winner) {
+        if (r.state === 'idle' && (r.vel > 0.35 || r.height > 1.6)) { r.state = 'climb'; r.stateT = 0; }
+        else if (r.state === 'climb' && r.oilTimer > 0) { r.state = 'slip'; r.stateT = 0; r.slipLag = r.lag; }
+        else if (r.state === 'slip' && r.oilTimer <= 0) { r.state = 'climb'; r.stateT = 0; }
+      }
+      // climb phase advances with the baked per-frame drive (pulse feel)
+      const cyc = r.turboTimer > 0 ? 0.78 : 1.12;
+      if (r.state === 'climb') {
+        r.phase = (r.phase + dt / cyc) % 1;
+        const fi = Math.floor(r.phase * TAKES.climb.drive.length) % TAKES.climb.drive.length;
+        r.phaseDrive = TAKES.climb.drive[fi];
+        const pulse = 0.30 + 1.35 * r.phaseDrive;
+        r.height += Math.max(0, r.vel) * pulse * dt * 0.55;
+        r.height = clamp(r.height, 0, POLE_HEIGHT);
+      }
+      // win check
+      if (!winner && r.height >= POLE_HEIGHT - 0.5) {
+        winner = r; r.finished = true; r.finishTime = roundTime; r.wins++;
+        r.state = 'win'; r.stateT = 0; r.winT = 0; r.celebrate = true;
+        hallOfFame.push(r.name);
+        celebrateTimer = 6.5;
+        const fortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+        $('winner-name').textContent = r.name;
+        $('winner-fortune').textContent = fortune;
+        // let the win take's bag-grab + sit play first (~2.1s), then the card
+        clearTimeout(winOverlayTimer);
+        winOverlayTimer = setTimeout(() => { if (winner) overlayEl.classList.add('show'); }, 2500);
+        showBanner('🏆 ' + r.name + ' ထိပ်ဆုံးရောက်ပြီ!', 'ဆုအိတ် ဆွတ်ခူးသွားပြီ! 🎉', 3200);
+        spawnFirework(POLE_X[r.idx] + 40, 200, true);
+        spawnFirework(180, 260, false);
+        spawnFirework(760, 240, false);
+        spawnConfetti(POLE_X[r.idx] + 40, hipY(r.height) - 120, 60);
+        sfx.win();
+        updateHUD();
+      }
+    }
+
+    // ================= Puppet pose selection =================
+    function getPose(r, Tnow) {
+      let take, tSec, loop = false;
+      if (r.state === 'win') {
+        take = TAKES.win; tSec = r.stateT;
+      } else if (r.state === 'slip') {
+        take = TAKES.climb; tSec = (0.35 + r.stateT * 0.55) % 1.4; loop = false;
+      } else if (r.state === 'idle') {
+        take = TAKES.idle; tSec = r.stateT; loop = true;
+      } else {
+        take = TAKES.climb; tSec = r.phase * (take.frames.length / take.fps); loop = true;
+      }
+      const { pts, vis } = sampleTake(take, tSec, loop);
+      let P = framePoints(pts, vis);
+      if (r.state === 'slip') {
+        // procedural slip flail (pole-slip-ref is front-facing — see report)
+        const env = Math.min(1, r.stateT * 3);
+        const fl = Math.sin(Tnow * 26) * 13 * env;
+        const fl2 = Math.cos(Tnow * 31) * 11 * env;
+        P = Object.assign({}, P);
+        P.wrL = vadd(P.wrL, [fl, -Math.abs(fl) * 0.5]);
+        P.handL = vadd(P.handL, [fl, -Math.abs(fl) * 0.5]);
+        P.elL = vadd(P.elL, [fl * 0.5, 0]);
+        P.wrR = vadd(P.wrR, [fl2, -Math.abs(fl2) * 0.5]);
+        P.handR = vadd(P.handR, [fl2, -Math.abs(fl2) * 0.5]);
+        P.elR = vadd(P.elR, [fl2 * 0.5, 0]);
+        P.kneeL = vadd(P.kneeL, [fl2 * 0.7, 6]);
+        P.kneeR = vadd(P.kneeR, [fl * 0.7, 6]);
+        P.ankL = vadd(P.ankL, [fl2, 10]);
+        P.ankR = vadd(P.ankR, [fl, 10]);
+        P.heelL = vadd(P.heelL, [fl2, 10]);
+        P.heelR = vadd(P.heelR, [fl, 10]);
+        P.toeL = vadd(P.toeL, [fl2, 10]);
+        P.toeR = vadd(P.toeR, [fl, 10]);
+      }
+      return P;
+    }
+
+    function renderRacer(r, Tnow) {
+      const P = getPose(r, Tnow);
+      const s = S * r.design.h;
+      let ax = POLE_X[r.idx];   // pose-space pole axis == drawn pole centre (no offset: bodies hug their own pole)
+      let ay = hipY(r.height);
+      let rot = 0;
+      if (r.state === 'slip') {
+        const env = Math.min(1, r.stateT * 3);
+        rot = -0.075 * env;
+        ay += Math.sin(Tnow * 30) * 2.2 * env;
+        ax += Math.sin(Tnow * 24) * 2.5 * env;
+      }
+      if (r.state === 'win') {
+        // settle onto the pole top for the seated finish (bag grab frame = META.winGrabFrame)
+        const settle = clamp((r.stateT - (META.winGrabFrame / TAKES.win.fps)) * 1.6, 0, 1);
+        ay += settle * 14;
+      }
+      // ear-lag buffer for headband tails / ponytail sway
+      const prev = r.lag;
+      const R = { design: r.design, s, ax, ay, dazed: r.dazed };
+      // name tag follows the actual head position (stage coords)
+      r.tagX = ax + P.nose[0] * s;
+      r.tagY = ay + P.nose[1] * s - 30;
+      ctx.save();
+      if (rot) { ctx.translate(ax, ay); ctx.rotate(rot); ctx.translate(-ax, -ay); }
+      drawPuppetFar(ctx, P, R);
+      ctx.restore();
+      // pole is drawn by the scene pass between far and near passes (see frame())
+      return { P, R, prev, rot };
+    }
+
+    function finishNearPass(r, info, Tnow) {
+      const { P, R, prev, rot } = info;
+      ctx.save();
+      if (rot) { ctx.translate(R.ax, R.ay); ctx.rotate(rot); ctx.translate(-R.ax, -R.ay); }
+      drawPuppetNear(ctx, P, prev, R, Tnow);
+      ctx.restore();
+      r.lagN = r.lag; r.lag = P;
+    }
+
+    function updateTag(r) {
+      const x = r.tagX !== undefined ? r.tagX : POLE_X[r.idx];
+      const y = r.tagY !== undefined ? r.tagY : hipY(r.height) - 100;
+      // % of the stage box so tags track the canvas at any display size
+      r.tagEl.style.left = (x / SW * 100) + '%';
+      r.tagEl.style.top = (y / SH * 100) + '%';
+      r.tagEl.classList.toggle('leader', leader() === r && !winner);
+      r.tagEl.classList.toggle('sand', r.sandyTimer > 0);
+      r.tagEl.classList.toggle('oil', r.oilTimer > 0);
+      r.tagEl.classList.toggle('rocket', r.rocketTimer > 0);
+    }
+
+    // ================= Main loop =================
+    let fireworkTimer = 3;
+    function frame(ts) {
+      requestAnimationFrame(frame);
+      const Tnow = frozen ? frozenT : ts / 1000;
+      let dt = 0;
+      if (!frozen) {
+        dt = lastTs === null ? 0.016 : Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+      }
+      if (dt > 0) {
+        roundTime += dt;
+        demoTick(dt);
+        racers.forEach(r => updateRacer(r, dt));
+        if (winner) {
+          celebrateTimer -= dt;
+          $('winner-timer').textContent = 'နောက်တစ်ပွဲ စတင်ရန် ' + Math.max(0, Math.ceil(celebrateTimer)) + ' စက္ကန့်...';
+          if (Math.random() < dt * 2.2) spawnFirework(90 + Math.random() * (SW - 180), 150 + Math.random() * 260, Math.random() < 0.4);
+          if (celebrateTimer <= 0) resetRound();
+        }
+        fireworkTimer -= dt;
+        if (fireworkTimer <= 0) { fireworkTimer = 4 + Math.random() * 5; spawnFirework(90 + Math.random() * (SW - 180), 140 + Math.random() * 240, false); }
+        hudAcc += dt;
+        if (hudAcc > 0.15) { updateHUD(); hudAcc = 0; }
+        viewerCount = Math.max(120, viewerCount + (Math.random() < 0.5 ? -1 : 1));
+        if (Math.random() < dt * 0.5) updateCrowd();
+      }
+      // ---- draw ----
+      drawScene(ctx, Tnow);
+      // per-lane interleave: far limbs -> pole -> splash ring -> near puppet
+      const infos = racers.map(r => renderRacer(r, Tnow));
+      racers.forEach((r, i) => {
+        const x = POLE_X[i];
+        const bagGone = winner === r && r.stateT > META.winGrabFrame / TAKES.win.fps;
+        drawPoleScene(ctx, x, POLE_TOP, GROUND_Y + 6, !bagGone);
+        // splash ring at the pole base while slipping
+        if (r.state === 'slip') {
+          ctx.strokeStyle = 'rgba(160,220,255,0.7)';
+          ctx.lineWidth = 3;
+          const rr = 34 + Math.sin(Tnow * 18) * 5;
+          ctx.beginPath(); ctx.ellipse(x, GROUND_Y + 2, rr, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      });
+      racers.forEach((r, i) => finishNearPass(r, infos[i], Tnow));
+      drawFX(dt > 0 ? dt : 0.016);
+      racers.forEach(updateTag);
+    }
+    requestAnimationFrame(frame);
+
+    // ================= Controls =================
+    $('btn-copy-live').addEventListener('click', async () => {
+      const link = 'https://old-burma.github.io/live-studio/pole-2d/?live=1';
+      try { await navigator.clipboard.writeText(link); showToast('🔗', 'LIVE link copied!', link); }
+      catch (e) { showToast('🔗', 'LIVE link', link); }
+    });
+    function toggleClean() { document.body.classList.toggle('clean-view'); }
+    $('btn-clean-view').addEventListener('click', toggleClean);
+    $('clean-hint').addEventListener('click', () => document.body.classList.remove('clean-view'));
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'h') toggleClean();
+      else if (e.code === 'Space') { e.preventDefault(); handleEvent({ type: 'like', user: 'Tester' }); }
+      else if (k === 'c') $('btn-join').click();
+      else if (k === 'r') $('btn-rose').click();
+      else if (k === 't') $('btn-oil').click();
+      else if (k === 'w') $('btn-water').click();
+      else if (k === 'g') $('btn-rocket').click();
+    });
+    const chkDemo = $('chk-demo'), chkSound = $('chk-sound');
+    chkDemo.checked = demoEnabled;
+    chkSound.checked = soundEnabled;
+    chkDemo.addEventListener('change', () => { demoEnabled = chkDemo.checked; });
+    chkSound.addEventListener('change', () => { soundEnabled = chkSound.checked; if (soundEnabled) sfx.pop(); });
+    $('btn-reset').addEventListener('click', () => { resetRound(); showToast('🔄', 'ပွဲအသစ် ပြန်စပြီ'); });
+    $('btn-join').addEventListener('click', () => handleEvent({ type: 'comment', user: 'Tester', text: String(1 + Math.floor(Math.random() * 5)) }));
+    $('btn-like').addEventListener('click', () => handleEvent({ type: 'like', user: 'Tester' }));
+    $('btn-rose').addEventListener('click', () => handleEvent({ type: 'gift', gift: 'rose', user: 'Tester' }));
+    $('btn-oil').addEventListener('click', () => handleEvent({ type: 'gift', gift: 'icecream', user: 'Tester' }));
+    $('btn-water').addEventListener('click', () => handleEvent({ type: 'gift', gift: 'donut', user: 'Tester' }));
+    $('btn-rocket').addEventListener('click', () => handleEvent({ type: 'gift', gift: 'rocket', user: 'Tester' }));
+    $('btn-win').addEventListener('click', () => {
+      const r = leader();
+      r.height = POLE_HEIGHT - 0.4; r.vel = 3;
+    });
+    drawerBtn.addEventListener('click', () => {
+      // the inline onclick toggles body.panel-open first; just sync the glyph
+      requestAnimationFrame(() => { drawerBtn.textContent = document.body.classList.contains('panel-open') ? '✕' : '⚙️'; });
+    });
+    document.addEventListener('pointerdown', () => ensureAudio(), { once: true });
+
+    // ================= QA hooks (used by the Playwright screenshot pass) =================
+    window.__qa = {
+      freeze(t) { frozen = true; frozenT = t; },
+      unfreeze() { frozen = false; lastTs = null; },
+      setHeight(i, h) { racers[i].height = h; racers[i].vel = 0; if (h > 1.6 && racers[i].state === 'idle') racers[i].state = 'climb'; updateHUD(); },
+      setAll(hs) { hs.forEach((h, i) => this.setHeight(i, h)); },
+      fire(type, opts) { handleEvent(Object.assign({ type, user: 'QA' }, opts || {})); },
+      win(i) {
+        racers.forEach(r => { if (r !== racers[i]) r.height = Math.min(r.height, 8); });
+        racers[i].height = POLE_HEIGHT - 0.4; racers[i].vel = 3;
+      },
+      popup() { showGiftPopup('🌹', 'QA Tester', 'Ko Ko — နှင်းဆီ Turbo! 🚀', 60000); },
+      state() {
+        return {
+          heights: racers.map(r => +r.height.toFixed(2)),
+          states: racers.map(r => r.state),
+          winner: winner ? winner.name : null,
+          poses: { climb: TAKES.climb.frames.length, idle: TAKES.idle.frames.length, win: TAKES.win.frames.length }
+        };
+      }
+    };
+    if (qaMode) { demoEnabled = false; chkDemo.checked = false; }
+  </script>
+</body>
+</html>

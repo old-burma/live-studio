@@ -5,7 +5,7 @@
 //   - icons / announce.mp3 / manifest: cache-first (immutable statics).
 // Versioned cache: bump CACHE on any static-asset change; activation
 // deletes every older cache, then skipWaiting + clients.claim take over.
-const CACHE = 'pole2d-v1';
+const CACHE = 'pole2d-v2';
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 const STATIC = ['./icon-192.png', './icon-512.png', './icon-180.png', './announce.mp3', './manifest.json']
   .map(p => new URL(p, self.registration.scope).href);

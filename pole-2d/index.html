@@ -2088,8 +2088,9 @@
     queueMoreEl.className = 'queue-more'; queueMoreEl.style.display = 'none';
     labelLayer.appendChild(queueMoreEl);
     // Waiting DEMOS (user order): the cast is 10 — 5 climb, 5 wait on the
-    // BENCH at the pole bases as mini idle puppets, so the ground row is
-    // never empty in attract mode. ROTATION: when a demo's turn ends (fall
+    // BENCH as mini idle puppets (presented as a crowd cluster at the
+    // bottom-LEFT of the ground strip — see groundLineup), so the ground
+    // is never empty in attract mode. ROTATION: when a demo's turn ends (fall
     // to the base, or a top-out at round reset) or a viewer/gift swap
     // displaces them, that demo joins the BACK of demoBench and the FRONT
     // bench demo takes the pole (fillPole still prefers viewers first).
@@ -3104,22 +3105,36 @@
       r.lagN = r.lag; r.lag = P;
     }
 
-    // Ground row at the pole bases: waiting VIEWERS first (gold tags, FIFO
-    // order), then the BENCH demos in bench order (plain tags) — mini
-    // puppets in the idle take on the ground strip, never over the
-    // poles/climbers or the gift bar. At most QUEUE_MAX_SHOW (6) figures
-    // are visible; the rest fold into the «+N စောင့်နေ» chip. One centred
-    // row of 80px slots, so any visible count stays tidy. Turn order:
-    // front viewer first, then front bench demo (see fillPole/endTurn).
-    let groundHidden = 0;   // ground figures beyond the visible cap
+    // Ground presentation: waiting VIEWERS stand in one centred row of
+    // 80px slots at the pole bases (gold tags, FIFO order). The BENCH
+    // demos do NOT spread along that row — they wait as a compact CROWD
+    // cluster at the bottom-LEFT of the ground strip: a front row of 3 +
+    // a back row of 2, staggered, the back row raised and slightly
+    // smaller; bench order reads front-row left-to-right, then back row.
+    // Caps: at most QUEUE_MAX_SHOW (6) viewers and CROWD_MAX_SHOW (5)
+    // bench demos are visible; every ground figure beyond the caps folds
+    // into the «+N စောင့်နေ» chip (groundHidden counts both kinds). Turn
+    // order unchanged: front viewer first, then front bench demo
+    // (see fillPole/endTurn).
+    const CROWD_MAX_SHOW = 5;
+    const CROWD_SLOTS = [   // bench index -> slot: x anchor, feet lift, puppet scale, tag lift (design px)
+      { x: 52,  yOff: 0,  sMul: 1,    tagLift: 0 },
+      { x: 106, yOff: 0,  sMul: 1,    tagLift: 0 },
+      { x: 160, yOff: 0,  sMul: 1,    tagLift: 0 },
+      { x: 79,  yOff: 40, sMul: 0.85, tagLift: -12 },
+      { x: 133, yOff: 40, sMul: 0.85, tagLift: -12 },
+    ];
+    let groundHidden = 0;   // ground figures beyond the visible caps
     function groundLineup() {
-      const full = [];
-      queue.forEach(q => full.push({ kind: 'viewer', q }));
-      demoBench.forEach(d => full.push({ kind: 'demo', demo: d }));
-      const items = full.slice(0, QUEUE_MAX_SHOW);
-      groundHidden = full.length - items.length;
-      const startX = (SW - (items.length - 1) * 80) / 2;
-      items.forEach((it, i) => { it.x = startX + i * 80; });
+      const items = [];
+      const visQ = queue.slice(0, QUEUE_MAX_SHOW);
+      const startX = (SW - (visQ.length - 1) * 80) / 2;
+      visQ.forEach((q, i) => items.push({ kind: 'viewer', q, x: startX + i * 80, yOff: 0, sMul: 1, tagLift: 0 }));
+      demoBench.slice(0, CROWD_MAX_SHOW).forEach((d, i) => {
+        const sl = CROWD_SLOTS[i];
+        items.push({ kind: 'demo', demo: d, x: sl.x, yOff: sl.yOff, sMul: sl.sMul, tagLift: sl.tagLift });
+      });
+      groundHidden = (queue.length - visQ.length) + Math.max(0, demoBench.length - CROWD_MAX_SHOW);
       return items;
     }
     let chipKey = '';
@@ -3137,19 +3152,25 @@
     function drawQueue(Tnow) {
       groundItems = groundLineup();
       updateGroundChip();
-      for (const it of groundItems) {
+      // Painter order: viewers first, then the crowd's BACK row, then its
+      // FRONT row — front figures may overlap the back row, never reverse.
+      const drawList = groundItems.filter(it => it.kind === 'viewer')
+        .concat(groundItems.filter(it => it.kind === 'demo').sort((a, b) => b.yOff - a.yOff));
+      for (const it of drawList) {
         const isV = it.kind === 'viewer';
         const st = isV ? it.q : demoWait[it.demo];
         const design = isV ? it.q.design : DESIGNS[it.demo];
         const { pts, vis } = sampleTake(TAKES.idle, Tnow * 0.9 + st.phaseOff, true);
         const P = framePoints(pts, vis);
-        const s = S * 0.55 * design.h;
-        const R = { design, s, ax: it.x, ay: (GROUND_Y + 16) - META.hipToFoot * s, dazed: 0 };
+        const s = S * 0.55 * design.h * it.sMul;
+        // the bench crowd gets a tiny idle bob so the group feels alive
+        const bob = isV ? 0 : Math.sin(Tnow * 1.5 + st.phaseOff * 2.7) * 1.6;
+        const R = { design, s, ax: it.x, ay: (GROUND_Y + 16 - it.yOff) - META.hipToFoot * s + bob, dazed: 0 };
         drawPuppetFar(ctx, P, R);
         drawPuppetNear(ctx, P, st.lag, R, Tnow);
         st.lag = P;
         st.tagX = it.x + P.nose[0] * s;
-        st.tagY = R.ay + P.nose[1] * s - 14;
+        st.tagY = R.ay + P.nose[1] * s - 14 + it.tagLift;
       }
     }
     function updateQueueTags() {
@@ -3164,7 +3185,9 @@
         const it = groundItems.find(g => g.kind === 'demo' && g.demo === d);
         dw.tagEl.style.display = it ? 'block' : 'none';
         if (!it) return;
-        const tx = clamp(dw.tagX || it.x, 54, SW - 54);
+        // the crowd hugs the left edge, so demo tags may centre lower
+        // than the viewer clamp and still sit fully on-stage
+        const tx = clamp(dw.tagX || it.x, 36, SW - 54);
         dw.tagEl.style.left = (tx / SW * 100) + '%';
         dw.tagEl.style.top = ((dw.tagY || (GROUND_Y - 170)) / SH * 100) + '%';
       });

@@ -46,24 +46,36 @@
 
     body.live-mode { padding: 0; gap: 0; }
 
-    /* The stage is authored at a fixed 900-unit design WIDTH, but its
-       HEIGHT is fluid: fitStage() sets the stage height to
-       900 x (viewportH / viewportW) so it fills any phone screen exactly
-       (no letterbox bars, nothing cropped). Every overlay inside scales
-       with it, so nothing can overflow or balloon at any viewport size. */
-    #stage-fit { position: relative; flex-shrink: 0; }
+    /* LAYOUT (user order 2026-12-03): the BACKDROP fills the phone screen
+       edge-to-edge (9:16 full screen) — #bg-canvas is a fixed,
+       viewport-sized canvas painting the night scene (sky, pagodas,
+       ground, lanterns) in stage coordinates EXTENDED past the stage box,
+       so the scene continues seamlessly around the stage. The GAME itself
+       (poles, climbers, HUD, bars) lives in a fixed 900x1400 design stage
+       (9:14) that fitStage() scales by min(vw/900, vh/1400) and centres in
+       the viewport. Nothing gameplay-critical sits outside the 9:14 frame. */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    #stage-fit { position: relative; flex-shrink: 0; z-index: 1; }
 
     #stage-wrap {
       position: absolute;
       left: 0;
       top: 0;
       width: 900px;
-      height: 1400px;   /* pre-JS default only — fitStage() sets the fluid height inline */
+      height: 1400px;   /* fixed 9:14 design height — the stage never stretches */
       transform-origin: top left;
       border-radius: 0;
       overflow: hidden;
       box-shadow: none;
-      background: #0b0e18;
+      background: transparent;   /* the backdrop canvas shows through */
     }
 
     body.live-mode #stage-wrap { border-radius: 0; box-shadow: none; }
@@ -753,6 +765,7 @@
   </style>
 </head>
 <body>
+  <canvas id="bg-canvas" width="900" height="1600"></canvas>
   <div id="stage-fit">
   <div id="stage-wrap">
     <canvas id="game-canvas" width="900" height="1400"></canvas>
@@ -888,10 +901,10 @@
 
     // ================= Stage / race geometry =================
     const SW = 900;
-    let SH = 1400;   // FLUID stage height — fitStage() recomputes it from the
-                     // viewport aspect (900 x vh/vw, clamped 1150..2100) so the
-                     // stage fills the phone screen exactly. 1400 = the 9:14
-                     // design default used before the first fitStage() call.
+    let SH = 1400;   // FIXED 9:14 design height (user order 2026-12-03):
+                     // the stage is always 900x1400 — fitStage() scales it
+                     // by min(vw/900, vh/1400) and centres it, while the
+                     // backdrop canvas fills the whole viewport around it.
     const POLE_X = [164, 307, 450, 593, 736];   // 5-pole group CENTRED on the stage (even 164px margins)
     const POLE_TOP = 252;   // mast top = 196 — just below the medal-chip stack (bottom ~198) so pole 1's crossbar never grazes it
     let GROUND_Y = SH - 160;   // ground strip anchored to the stage BOTTOM (was 1240 at SH 1400)
@@ -1117,6 +1130,28 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     sizeCanvas();
+
+    // ---- Backdrop canvas (9:16 full screen): paints drawScene() over the
+    // whole viewport in EXTENDED stage coordinates — the same scale and
+    // centre offset as the stage box, so sky/ground/pagodas line up
+    // seamlessly inside and outside the 9:14 frame. The game canvas above
+    // it stays transparent wherever only the scene was painted before.
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgView = null;   // { s, dpr, offX, offY, vw, vh } — set by fitStage()
+    function sizeBgCanvas(vw, vh, s) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      bgCanvas.width = Math.round(vw * dpr);
+      bgCanvas.height = Math.round(vh * dpr);
+      bgView = { s, dpr, offX: (vw - SW * s) / 2, offY: (vh - SH * s) / 2, vw, vh };
+    }
+    function drawBackdrop(Tnow) {
+      if (!bgView) return;
+      const v = bgView;
+      bgCtx.setTransform(v.dpr * v.s, 0, 0, v.dpr * v.s, v.dpr * v.offX, v.dpr * v.offY);
+      const l = -v.offX / v.s, t = -v.offY / v.s;
+      drawScene(bgCtx, Tnow, { l, t, r: l + v.vw / v.s, b: t + v.vh / v.s });
+    }
 
     function capsulePath(c, p1, p2, r1, r2, ox, oy) {
       // quad + FULL joint circles (the PIL original drew circles at the ends;
@@ -1699,6 +1734,20 @@
     ];
     const starSeeds = [];
     for (let i = 0; i < 70; i++) starSeeds.push({ x: (i * 137.5) % SW, y: (i * 53.7) % 750, r: 0.8 + (i % 3) * 0.6, ph: i * 0.7 });
+    // Extended-field seeds: stars + lanterns scattered over the area
+    // OUTSIDE the 9:14 stage, so the full-screen backdrop reads as the
+    // same night scene continuing past the frame (backdrop pass only).
+    const starSeedsExt = [];
+    for (let i = 0; i < 300; i++) starSeedsExt.push({ x: -1400 + (i * 173.3) % 3700, y: -1400 + (i * 97.7) % 2750, r: 0.8 + (i % 3) * 0.6, ph: i * 0.9 });
+    const lanternsExt = [
+      { x: 150, y: -200, sp: 0.9, ph: 1.1 }, { x: 430, y: -360, sp: 1.0, ph: 3.4 },
+      { x: 700, y: -170, sp: 0.85, ph: 5.2 }, { x: 260, y: -620, sp: 0.95, ph: 0.6 },
+      { x: 610, y: -780, sp: 0.9, ph: 2.5 }, { x: -190, y: 320, sp: 1.0, ph: 4.4 },
+      { x: 1090, y: 280, sp: 0.9, ph: 1.8 }, { x: -150, y: 800, sp: 0.85, ph: 2.9 },
+      { x: 1050, y: 860, sp: 1.05, ph: 0.2 }
+    ];
+    const starSeedsAll = starSeeds.concat(starSeedsExt);
+    const lanternsAll = lanterns.concat(lanternsExt);
 
     function roundRectPath(c, x, y, w, h, r) {
       c.beginPath();
@@ -1762,14 +1811,19 @@
       c.fillText('$', bx, by + 11);
     }
 
-    function drawScene(c, Tnow) {
-      const yS = SH / 1400;   // sky decorations spread over the fluid height (1.0 on a 9:14 screen)
+    function drawScene(c, Tnow, ext) {
+      // ext = the stage-coordinate rect to paint. The backdrop pass passes
+      // the whole viewport mapped into stage coords (margins included);
+      // the default is just the stage box. Sky/ground fills span ext so
+      // the scene continues past the 9:14 frame with no bars or seams.
+      const E = ext || { l: 0, t: 0, r: SW, b: SH };
+      const yS = SH / 1400;   // 1.0 now that the stage height is fixed
       const sky = c.createLinearGradient(0, 0, 0, SH);
       sky.addColorStop(0, '#05081e'); sky.addColorStop(0.55, '#141038');
       sky.addColorStop(0.8, '#3a1c3f'); sky.addColorStop(1, '#54300f');
-      c.fillStyle = sky; c.fillRect(0, 0, SW, SH);
+      c.fillStyle = sky; c.fillRect(E.l, E.t, E.r - E.l, E.b - E.t);
       c.fillStyle = '#fff';
-      for (const st of starSeeds) {
+      for (const st of starSeedsAll) {
         c.globalAlpha = 0.35 + 0.3 * Math.sin(Tnow * 1.4 + st.ph);
         c.beginPath(); c.arc(st.x, st.y * yS, st.r, 0, Math.PI * 2); c.fill();
       }
@@ -1781,12 +1835,15 @@
       c.fillStyle = mg; c.fillRect(778, moonY - 68, 140, 140);
       c.fillStyle = '#fdf3c4'; c.beginPath(); c.arc(846, moonY, 26, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#f3e3a1'; c.beginPath(); c.arc(838, moonY - 8, 6, 0, Math.PI * 2); c.fill();
-      // pagodas (silhouettes sit ON the ground line, whatever the fluid height)
+      // pagodas (silhouettes sit ON the ground line)
       drawPagoda(c, 120, GROUND_Y - 4, 190, 330, 'rgba(10,8,26,0.85)');
       drawPagoda(c, 838, GROUND_Y - 4, 240, 430, 'rgba(8,6,22,0.9)');
       drawPagoda(c, 470, GROUND_Y - 4, 150, 210, 'rgba(12,10,30,0.55)');
+      // margin silhouettes (only visible on screens wider than 9:14)
+      drawPagoda(c, -330, GROUND_Y - 4, 230, 400, 'rgba(9,7,24,0.88)');
+      drawPagoda(c, 1230, GROUND_Y - 4, 200, 350, 'rgba(9,7,24,0.88)');
       // lanterns
-      for (const L of lanterns) {
+      for (const L of lanternsAll) {
         const yy = L.y * yS + Math.sin(Tnow * L.sp + L.ph) * 9;
         const lg = c.createRadialGradient(L.x, yy, 2, L.x, yy, 30);
         lg.addColorStop(0, 'rgba(255,180,80,0.85)'); lg.addColorStop(1, 'rgba(255,140,40,0)');
@@ -1800,10 +1857,10 @@
       // ground
       const gg = c.createLinearGradient(0, GROUND_Y - 26, 0, SH);
       gg.addColorStop(0, '#5a3a16'); gg.addColorStop(0.25, '#3d2710'); gg.addColorStop(1, '#1c1106');
-      c.fillStyle = gg; c.fillRect(0, GROUND_Y - 26, SW, SH - GROUND_Y + 26);
+      c.fillStyle = gg; c.fillRect(E.l, GROUND_Y - 26, E.r - E.l, E.b - GROUND_Y + 26);
       c.fillStyle = 'rgba(255,210,90,0.20)';
       c.beginPath(); c.ellipse(SW / 2, GROUND_Y + 4, SW * 0.52, 26, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#2a1a08'; c.fillRect(0, SH - 64, SW, 64);
+      c.fillStyle = '#2a1a08'; c.fillRect(E.l, SH - 64, E.r - E.l, E.b - (SH - 64));
       // crowd (two bobbing rows at the bottom)
       for (const sd of crowdSeeds) {
         const yy = SH - 46 + sd.row * 22 + Math.sin(Tnow * 3.2 + sd.ph) * 2.4;
@@ -1982,14 +2039,37 @@
         wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
       } catch (e) { /* denied / unsupported: stay silent */ }
     }
+    // ---------- fullscreen: hide the phone status bar for LIVE ----------
+    // Requested ONCE, on the same first gesture that starts the music
+    // (fullscreen needs a user gesture). navigationUI:'hide' also hides
+    // the Android nav bar where the browser supports it; if the options
+    // form throws, fall back to a plain request. Fully guarded — a denial
+    // or an unsupported browser just skips silently. If the user exits
+    // fullscreen manually we NEVER force it back: the attempt flag is set
+    // before the call and never reset, and nothing re-requests it later.
+    let fsAttempted = false;
+    function fullscreenStart() {
+      if (fsAttempted) return;
+      fsAttempted = true;
+      try {
+        if (document.fullscreenElement) return;
+        const el = document.documentElement;
+        if (!el || !el.requestFullscreen) return;
+        let p;
+        try { p = el.requestFullscreen({ navigationUI: 'hide' }); }
+        catch (e) { p = el.requestFullscreen(); }
+        if (p && p.catch) p.catch(() => { /* denied: stay silent */ });
+      } catch (e) { /* unsupported: stay silent */ }
+    }
     // Autoplay-safe starters: first tap/click anywhere (the music dot handles
     // itself in its own click), first key, and visibility return.
     window.addEventListener('pointerdown', e => {
       wakeLockStart();
+      fullscreenStart();
       if (e.target && e.target.id === 'music-chip') return;
       musicStart();
     }, { capture: true });
-    window.addEventListener('keydown', () => { musicStart(); wakeLockStart(); });
+    window.addEventListener('keydown', () => { musicStart(); wakeLockStart(); fullscreenStart(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { musicStart(); wakeLockStart(); } });
     (function wireMusicChip() {
       const chip = document.getElementById('music-chip');
@@ -2004,41 +2084,32 @@
       viewerEl = $('viewer-count'), champLineEl = $('champion-line');
     const stageEl = $('stage-wrap'), stageFitEl = $('stage-fit');
 
-    // Fit the stage to the screen EXACTLY (user: «Phone screen နဲ့ ကွက်တိ
-    // ကျအောင် လုပ်»). The design width stays 900 units, but the stage
-    // height is FLUID: SH = 900 x (viewportH / viewportW), clamped to
-    // [1150, 2100]. The scale is then simply vw/900 and the stage fills the
-    // screen edge-to-edge — no letterbox bars, nothing cropped. The top
-    // band (banner / announce row / ticker / pole masts) stays anchored to
-    // the top; the ground strip, ground row, gift bar and leader card
-    // anchor to the bottom; the poles auto-extend between POLE_TOP and
-    // GROUND_Y; climber heights stay % of the pole so race physics is
-    // unchanged. On a 9:14 screen SH comes out 1400 and the layout is
-    // identical to the original fixed build. (The old code uniformly
-    // scaled a fixed 900x1400 stage with min(vw/900, vh/1400) — on a tall
-    // 9:20 phone that left big dark bars above and below the stage.)
-    let stageSized = false;
+    // LAYOUT (user order 2026-12-03 18:53): BACKDROP = 9:16 full screen,
+    // GAME = a centred 9:14 frame. fitStage() scales the fixed 900x1400
+    // stage by s = min(vw/900, vh/1400); body flex centres #stage-fit, so
+    // the stage lands dead centre at any viewport size. The backdrop
+    // canvas (fixed, viewport-sized) paints the same night scene in
+    // extended stage coordinates (sizeBgCanvas/drawBackdrop), so the sky
+    // and ground continue past the frame edges — no black bars, no
+    // stretched picture. Gameplay percentages stay relative to the
+    // 900x1400 stage; the poles span POLE_TOP..GROUND_Y inside the stage
+    // only. (This replaces the fluid-height build, which stretched the
+    // stage to fill tall phones and dragged the layout with it.)
     function fitStage() {
       const vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
-      const target = Math.round(SW * vh / vw);
-      const newSH = Math.max(1150, Math.min(2100, target));
-      let s = vw / SW;
-      if (newSH * s > vh + 1) s = vh / newSH;   // extra-wide screens only: fit by height instead
-      if (!stageSized || Math.abs(newSH - SH) >= 4) {
-        SH = newSH;
-        GROUND_Y = SH - 160;
-        HIP_GROUND = GROUND_Y - META.hipToFoot * S;
-        stageEl.style.height = SH + 'px';
-        sizeCanvas();
-        stageSized = true;
-      }
+      const s = Math.min(vw / SW, vh / SH);
       stageFitEl.style.width = (SW * s) + 'px';
       stageFitEl.style.height = (SH * s) + 'px';
       stageEl.style.transform = 'scale(' + s + ')';
+      sizeBgCanvas(vw, vh, s);
     }
     window.addEventListener('resize', fitStage);
     window.addEventListener('orientationchange', fitStage);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
+    // Entering/leaving fullscreen changes the usable viewport (the status
+    // bar disappears) — re-fit so the stage re-centres and the backdrop
+    // repaints at the new full-screen size.
+    document.addEventListener('fullscreenchange', fitStage);
     fitStage();
 
     // ---- Top ticker alternation (user order): the gift-guide text and the
@@ -3255,7 +3326,8 @@
         if (hudAcc > 0.15) { updateHUD(); hudAcc = 0; }
       }
       // ---- draw ----
-      drawScene(ctx, Tnow);
+      drawBackdrop(Tnow);           // full-screen scene on the backdrop canvas
+      ctx.clearRect(0, 0, SW, SH);  // game canvas stays transparent over it
       // per-lane interleave: far limbs -> pole -> splash ring -> near puppet
       const infos = racers.map(r => renderRacer(r, Tnow));
       racers.forEach((r, i) => {

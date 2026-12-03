@@ -278,7 +278,7 @@
     /* Troll Toast (right side) */
     #troll-toast {
       position: absolute;
-      right: 12px;
+      right: 56px;   /* was 12px — shifted left so the pill ends before the vertical announcement strip (x 856-892) */
       top: 47%;
       display: flex;
       align-items: center;
@@ -564,12 +564,15 @@
     }
     .winner-card .w-fortune.long { font-size: 11px; line-height: 1.5; }
 
-    /* Bottom gift guide bar (bottom-centre) */
+    /* Bottom gift guide bar — centred on the stage's full width. The
+       leader card (#winner-card, right:12, width:158 -> x 730-888) stays
+       clear: the 384px bar spans x 258-642, an 88px gap. */
     .hud-bottom {
       position: absolute;
       bottom: 12px;
-      left: 39%;
-      right: 20.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 384px;
       pointer-events: none;
       z-index: 10;
     }
@@ -591,6 +594,52 @@
     .guide-item .ic { font-size: 24px; display: block; margin-bottom: 1px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); }
     .guide-item strong { color: #fff; display: block; font-size: 11.5px; font-family: 'Outfit', sans-serif; }
     .guide-item .sub-my { color: #fde68a; font-size: 10px; }
+
+    /* Vertical announcement strip — slim marquee hugging the right edge,
+       in the margin right of pole 5 (pole 5 at x=634; strip at x 856-892,
+       y 460-1020, the middle height). The line is rotated so it reads
+       bottom-to-top and drifts upward in a seamless loop (two identical
+       halves, translateX -50% -> 0 along the rotated track's local +X,
+       which points screen-up after rotate(-90deg)). Pointer-events off.
+       fitStage() shifts the 🔊/🛟 edge dots + LIVE popover left of it. */
+    #side-strip {
+      position: absolute;
+      right: 8px;
+      top: 460px;
+      width: 36px;
+      height: 560px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(8, 8, 14, 0.35);
+      border: 1px solid rgba(245, 197, 66, 0.28);
+      z-index: 9;
+      pointer-events: none;
+    }
+    .strip-track {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 560px;
+      height: 36px;
+      transform: translate(-50%, -50%) rotate(-90deg);
+    }
+    .strip-inner {
+      display: flex;
+      width: max-content;
+      animation: stripScroll 30s linear infinite;
+    }
+    .strip-half {
+      white-space: nowrap;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 36px;
+      color: #ffd94d;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    @keyframes stripScroll {
+      from { transform: translateX(-50%); }
+      to { transform: translateX(0); }
+    }
 
     /* Winner modal */
     #winner-overlay {
@@ -813,6 +862,15 @@
       </div>
       <div class="wc-ribbon" id="wc-name">Ko Ko</div>
       <div class="wc-pct" id="wc-pct">0%</div>
+    </div>
+
+    <div id="side-strip" aria-hidden="true">
+      <div class="strip-track">
+        <div class="strip-inner">
+          <span class="strip-half">ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦&ensp;ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦&ensp;</span>
+          <span class="strip-half">ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦&ensp;ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦&ensp;</span>
+        </div>
+      </div>
     </div>
 
     <div id="winner-overlay">
@@ -1925,6 +1983,15 @@
       stageFitEl.style.width = (SW * s) + 'px';
       stageFitEl.style.height = (SH * s) + 'px';
       stageEl.style.transform = 'scale(' + s + ')';
+      // Keep the 🔊/🛟 edge dots + LIVE popover clear of the vertical
+      // announcement strip: the strip occupies stage x 856-892, i.e. up to
+      // 44 stage px in from the right edge -> (44*s) device px inside
+      // #stage-fit; park the dots just left of it with a 6px gap.
+      const stripClear = 44 * s + 6;
+      const mc = $('music-chip'), lc = $('live-chip'), lp = $('live-pop');
+      if (mc) mc.style.right = stripClear + 'px';
+      if (lc) lc.style.right = stripClear + 'px';
+      if (lp) lp.style.right = (stripClear + 26) + 'px';
     }
     window.addEventListener('resize', fitStage);
     window.addEventListener('orientationchange', fitStage);

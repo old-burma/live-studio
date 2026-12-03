@@ -2,7 +2,7 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>မြန်မာ့ရိုးရာ ချောတိုင်တက်ပွဲ 2D — TikTok LIVE Studio Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,9 +37,11 @@
 
     body.live-mode { padding: 0; gap: 0; }
 
-    /* The stage is authored once at a fixed 900x1400 and uniformly scaled to
-       fit the screen by fitStage() -- every overlay inside scales with it, so
-       nothing can overflow or balloon at any viewport size. */
+    /* The stage is authored at a fixed 900-unit design WIDTH, but its
+       HEIGHT is fluid: fitStage() sets the stage height to
+       900 x (viewportH / viewportW) so it fills any phone screen exactly
+       (no letterbox bars, nothing cropped). Every overlay inside scales
+       with it, so nothing can overflow or balloon at any viewport size. */
     #stage-fit { position: relative; flex-shrink: 0; }
 
     #stage-wrap {
@@ -47,11 +49,11 @@
       left: 0;
       top: 0;
       width: 900px;
-      height: 1400px;
+      height: 1400px;   /* pre-JS default only — fitStage() sets the fluid height inline */
       transform-origin: top left;
-      border-radius: 22px;
+      border-radius: 0;
       overflow: hidden;
-      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      box-shadow: none;
       background: #0b0e18;
     }
 
@@ -235,10 +237,11 @@
       text-overflow: ellipsis;
     }
 
-    /* Gift-guide ticker — second fixed row of the top band, below the
+    /* Top ticker — second fixed row of the top band, below the
        announcement row with a clear gap, above the pole masts (mast tops at
-       stage y=179), centre 15%→85% only. Scrolls left → right, seamless
-       (two identical halves). */
+       stage y=179), centre 15%→85% only. TWO tracks alternate in this slot
+       (gift-guide #tick-a <-> announcement #tick-b), one full left→right
+       pass each — see the tickSwap() logic in the script. */
     #gift-ticker {
       position: absolute;
       left: 15%;
@@ -278,7 +281,7 @@
     /* Troll Toast (right side) */
     #troll-toast {
       position: absolute;
-      right: 56px;   /* was 12px — shifted left so the pill ends before the vertical announcement strip (x 856-892) */
+      right: 12px;
       top: 47%;
       display: flex;
       align-items: center;
@@ -306,7 +309,7 @@
     /* Event Banner */
     #event-banner {
       position: absolute;
-      top: 16.5%;
+      top: 232px;   /* fixed stage px (was 16.5% of 1400) so the fluid stage height can't drag it down the poles */
       left: 50%;
       transform: translateX(-50%) scale(0.85);
       opacity: 0;
@@ -562,6 +565,12 @@
       padding: 3px 10px; font-size: 11px; font-weight: 800; color: #ffd94d; white-space: nowrap;
       box-shadow: 0 4px 10px rgba(0,0,0,0.5);
     }
+    /* waiting DEMO figures get the plain dark tag (viewers keep gold) */
+    .queue-tag.demo {
+      background: rgba(8, 8, 12, 0.85);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #e2e8f0;
+    }
     .winner-card .w-fortune.long { font-size: 11px; line-height: 1.5; }
 
     /* Bottom gift guide bar — centred on the stage's full width. The
@@ -594,52 +603,6 @@
     .guide-item .ic { font-size: 24px; display: block; margin-bottom: 1px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); }
     .guide-item strong { color: #fff; display: block; font-size: 11.5px; font-family: 'Outfit', sans-serif; }
     .guide-item .sub-my { color: #fde68a; font-size: 10px; }
-
-    /* Vertical announcement strip — slim marquee hugging the right edge,
-       in the margin right of pole 5 (pole 5 at x=634; strip at x 856-892,
-       y 460-1020, the middle height). The line is rotated so it reads
-       bottom-to-top and drifts upward in a seamless loop (two identical
-       halves, translateX -50% -> 0 along the rotated track's local +X,
-       which points screen-up after rotate(-90deg)). Pointer-events off.
-       fitStage() shifts the 🔊/🛟 edge dots + LIVE popover left of it. */
-    #side-strip {
-      position: absolute;
-      right: 8px;
-      top: 460px;
-      width: 36px;
-      height: 560px;
-      overflow: hidden;
-      border-radius: 999px;
-      background: rgba(8, 8, 14, 0.35);
-      border: 1px solid rgba(245, 197, 66, 0.28);
-      z-index: 9;
-      pointer-events: none;
-    }
-    .strip-track {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 560px;
-      height: 36px;
-      transform: translate(-50%, -50%) rotate(-90deg);
-    }
-    .strip-inner {
-      display: flex;
-      width: max-content;
-      animation: stripScroll 30s linear infinite;
-    }
-    .strip-half {
-      white-space: nowrap;
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 36px;
-      color: #ffd94d;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-    }
-    @keyframes stripScroll {
-      from { transform: translateX(-50%); }
-      to { transform: translateX(0); }
-    }
 
     /* Winner modal */
     #winner-overlay {
@@ -810,9 +773,13 @@
     <div id="announce-row"><span id="champion-line">ချန်ပီယံ — ဆုအိတ် အရင် ဆွတ်ခူးသူ</span></div>
 
     <div id="gift-ticker" aria-hidden="true">
-      <div class="tick-track">
+      <div class="tick-track" id="tick-a">
         <span class="tick-half">💬 Comment = တန်းစီ ဝင် အလှည့်စောင့် • 🌹 နှင်းဆီ = တန်းကျော် ကိုယ်တိုင် တက် Turbo • 🍦 ရေခဲမုန့် = ခေါင်းဆောင် ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = တန်းကျော် အကြီးစား အရှိန်တင် ✦ 💬 Comment = တန်းစီ ဝင် အလှည့်စောင့် • 🌹 နှင်းဆီ = တန်းကျော် ကိုယ်တိုင် တက် Turbo • 🍦 ရေခဲမုန့် = ခေါင်းဆောင် ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = တန်းကျော် အကြီးစား အရှိန်တင် ✦ </span>
         <span class="tick-half">💬 Comment = တန်းစီ ဝင် အလှည့်စောင့် • 🌹 နှင်းဆီ = တန်းကျော် ကိုယ်တိုင် တက် Turbo • 🍦 ရေခဲမုန့် = ခေါင်းဆောင် ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = တန်းကျော် အကြီးစား အရှိန်တင် ✦ 💬 Comment = တန်းစီ ဝင် အလှည့်စောင့် • 🌹 နှင်းဆီ = တန်းကျော် ကိုယ်တိုင် တက် Turbo • 🍦 ရေခဲမုန့် = ခေါင်းဆောင် ဆီချော် လဲစေ • 🍩 ဒိုးနပ် = ရေပက် နှေးစေ • 🚀 ဒုံးပျံ = တန်းကျော် အကြီးစား အရှိန်တင် ✦ </span>
+      </div>
+      <div class="tick-track" id="tick-b" style="display:none">
+        <span class="tick-half">📣 ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦ 📣 ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦ </span>
+        <span class="tick-half">📣 ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦ 📣 ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦ </span>
       </div>
     </div>
 
@@ -864,15 +831,6 @@
       <div class="wc-pct" id="wc-pct">0%</div>
     </div>
 
-    <div id="side-strip" aria-hidden="true">
-      <div class="strip-track">
-        <div class="strip-inner">
-          <span class="strip-half">ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦&ensp;ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦&ensp;</span>
-          <span class="strip-half">ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦&ensp;ဆီတိုင်တက် အနိုင်ယူပြီး ဆုလက်ဆောင်နဲ့အတူ အခမဲ့ ဗေဒင် ကြည့်သွားလိုက်ပါ ✦&ensp;</span>
-        </div>
-      </div>
-    </div>
-
     <div id="winner-overlay">
       <div class="winner-card">
         <div class="trophy">🏆🚩</div>
@@ -920,17 +878,21 @@
     let soundEnabled = !paramMute;
 
     // ================= Stage / race geometry =================
-    const SW = 900, SH = 1400;
-    const POLE_X = [62, 205, 348, 491, 634];
-    const POLE_TOP = 235, GROUND_Y = 1240;
+    const SW = 900;
+    let SH = 1400;   // FLUID stage height — fitStage() recomputes it from the
+                     // viewport aspect (900 x vh/vw, clamped 1150..2100) so the
+                     // stage fills the phone screen exactly. 1400 = the 9:14
+                     // design default used before the first fitStage() call.
+    const POLE_X = [164, 307, 450, 593, 736];   // 5-pole group CENTRED on the stage (even 164px margins)
+    const POLE_TOP = 252;   // mast top = 196 — just below the medal-chip stack (bottom ~198) so pole 1's crossbar never grazes it
+    let GROUND_Y = SH - 160;   // ground strip anchored to the stage BOTTOM (was 1240 at SH 1400)
     const S = 133 / META.hipToFoot;        // world px -> stage px (puppets at ~62% of the first build's size)
     const POLE_HW = Math.max(10, Math.round(META.poleHW * S));   // stage px half-width of a pole — tracks puppet scale so grips land on the drawn surface
-    const HIP_GROUND = GROUND_Y - META.hipToFoot * S;   // 1107
+    let HIP_GROUND = GROUND_Y - META.hipToFoot * S;   // hip anchor at height 0 (recomputed with GROUND_Y)
     const HIP_TOP = 365;                   // hip anchor at height = POLE_HEIGHT (win-take grab hand lands on the prize bag)
     const POLE_HEIGHT = 18;
     const PACE_MUL = 0.5; // overall race pace (1 = original speed; user: climbing was too fast)
     const SLIP_ZONE = POLE_HEIGHT * 0.88; // greased-top ceiling: unpowered climbers fall from here
-    const QUEUE_X = [50, 140, 283, 426, 569, 706]; // ground slots for waiting viewer figures
     const QUEUE_MAX_SHOW = 6;
     const hipY = h => HIP_GROUND - (h / POLE_HEIGHT) * (HIP_GROUND - HIP_TOP);
 
@@ -1101,11 +1063,12 @@
     // ================= Canvas puppet renderer =================
     const canvas = document.getElementById('game-canvas');
     const ctx = canvas.getContext('2d');
-    (function fitCanvas() {
+    function sizeCanvas() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = SW * dpr; canvas.height = SH * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    })();
+    }
+    sizeCanvas();
 
     function capsulePath(c, p1, p2, r1, r2, ox, oy) {
       // quad + FULL joint circles (the PIL original drew circles at the ends;
@@ -1712,7 +1675,7 @@
       c.beginPath(); c.arc(x, baseY - hgt - 28, 5, 0, Math.PI * 2); c.fill();
     }
 
-    function drawPoleScene(c, x, top, bot, showBag) {
+    function drawPoleScene(c, x, top, bot, showBag, bagDir) {
       // golden bamboo pole with rings + cross mast + flag + prize bag
       const grad = c.createLinearGradient(x - POLE_HW, 0, x + POLE_HW, 0);
       grad.addColorStop(0, '#8a5a14'); grad.addColorStop(0.28, '#d9a521');
@@ -1731,9 +1694,11 @@
       c.beginPath();
       c.moveTo(x + 3, top - 56); c.lineTo(x + 44, top - 47); c.lineTo(x + 3, top - 37);
       c.closePath(); c.fill();
-      // prize bag (hidden once the winner has grabbed it)
+      // prize bag (hidden once the winner has grabbed it). The LAST pole
+      // hangs its bag on the LEFT (bagDir -1): on the right it would tuck
+      // behind the leaderboard panel (board left edge = stage x 750).
       if (showBag === false) return;
-      const bx = x + 16, by = top - 34;
+      const bx = x + 16 * (bagDir || 1), by = top - 34;
       c.strokeStyle = '#7a4d10'; c.lineWidth = 3;
       c.beginPath(); c.moveTo(bx, by - 18); c.lineTo(bx, by - 4); c.stroke();
       const bg = c.createRadialGradient(bx - 5, by + 4, 3, bx, by + 8, 20);
@@ -1750,6 +1715,7 @@
     }
 
     function drawScene(c, Tnow) {
+      const yS = SH / 1400;   // sky decorations spread over the fluid height (1.0 on a 9:14 screen)
       const sky = c.createLinearGradient(0, 0, 0, SH);
       sky.addColorStop(0, '#05081e'); sky.addColorStop(0.55, '#141038');
       sky.addColorStop(0.8, '#3a1c3f'); sky.addColorStop(1, '#54300f');
@@ -1757,22 +1723,23 @@
       c.fillStyle = '#fff';
       for (const st of starSeeds) {
         c.globalAlpha = 0.35 + 0.3 * Math.sin(Tnow * 1.4 + st.ph);
-        c.beginPath(); c.arc(st.x, st.y, st.r, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(st.x, st.y * yS, st.r, 0, Math.PI * 2); c.fill();
       }
       c.globalAlpha = 1;
       // moon
-      const mg = c.createRadialGradient(846, 430, 8, 846, 430, 60);
+      const moonY = 430 * yS;
+      const mg = c.createRadialGradient(846, moonY, 8, 846, moonY, 60);
       mg.addColorStop(0, 'rgba(255,244,200,0.95)'); mg.addColorStop(0.35, 'rgba(255,240,190,0.5)'); mg.addColorStop(1, 'rgba(255,240,190,0)');
-      c.fillStyle = mg; c.fillRect(778, 362, 140, 140);
-      c.fillStyle = '#fdf3c4'; c.beginPath(); c.arc(846, 430, 26, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#f3e3a1'; c.beginPath(); c.arc(838, 422, 6, 0, Math.PI * 2); c.fill();
-      // pagodas
-      drawPagoda(c, 120, 1236, 190, 330, 'rgba(10,8,26,0.85)');
-      drawPagoda(c, 838, 1236, 240, 430, 'rgba(8,6,22,0.9)');
-      drawPagoda(c, 470, 1236, 150, 210, 'rgba(12,10,30,0.55)');
+      c.fillStyle = mg; c.fillRect(778, moonY - 68, 140, 140);
+      c.fillStyle = '#fdf3c4'; c.beginPath(); c.arc(846, moonY, 26, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f3e3a1'; c.beginPath(); c.arc(838, moonY - 8, 6, 0, Math.PI * 2); c.fill();
+      // pagodas (silhouettes sit ON the ground line, whatever the fluid height)
+      drawPagoda(c, 120, GROUND_Y - 4, 190, 330, 'rgba(10,8,26,0.85)');
+      drawPagoda(c, 838, GROUND_Y - 4, 240, 430, 'rgba(8,6,22,0.9)');
+      drawPagoda(c, 470, GROUND_Y - 4, 150, 210, 'rgba(12,10,30,0.55)');
       // lanterns
       for (const L of lanterns) {
-        const yy = L.y + Math.sin(Tnow * L.sp + L.ph) * 9;
+        const yy = L.y * yS + Math.sin(Tnow * L.sp + L.ph) * 9;
         const lg = c.createRadialGradient(L.x, yy, 2, L.x, yy, 30);
         lg.addColorStop(0, 'rgba(255,180,80,0.85)'); lg.addColorStop(1, 'rgba(255,140,40,0)');
         c.fillStyle = lg; c.fillRect(L.x - 32, yy - 32, 64, 64);
@@ -1974,29 +1941,70 @@
       viewerEl = $('viewer-count'), champLineEl = $('champion-line');
     const stageEl = $('stage-wrap'), stageFitEl = $('stage-fit');
 
-    // Fit the fixed 900x1400 stage to the screen: one uniform scale, centred
-    // by the body's flex layout; the fit box reserves the scaled footprint.
+    // Fit the stage to the screen EXACTLY (user: «Phone screen နဲ့ ကွက်တိ
+    // ကျအောင် လုပ်»). The design width stays 900 units, but the stage
+    // height is FLUID: SH = 900 x (viewportH / viewportW), clamped to
+    // [1150, 2100]. The scale is then simply vw/900 and the stage fills the
+    // screen edge-to-edge — no letterbox bars, nothing cropped. The top
+    // band (banner / announce row / ticker / pole masts) stays anchored to
+    // the top; the ground strip, ground row, gift bar and leader card
+    // anchor to the bottom; the poles auto-extend between POLE_TOP and
+    // GROUND_Y; climber heights stay % of the pole so race physics is
+    // unchanged. On a 9:14 screen SH comes out 1400 and the layout is
+    // identical to the original fixed build. (The old code uniformly
+    // scaled a fixed 900x1400 stage with min(vw/900, vh/1400) — on a tall
+    // 9:20 phone that left big dark bars above and below the stage.)
+    let stageSized = false;
     function fitStage() {
-      const live = document.body.classList.contains('live-mode');
-      const aw = window.innerWidth - (live ? 0 : 28), ah = window.innerHeight - (live ? 0 : 28);
-      const s = Math.min(aw / SW, ah / SH);
+      const vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
+      const target = Math.round(SW * vh / vw);
+      const newSH = Math.max(1150, Math.min(2100, target));
+      let s = vw / SW;
+      if (newSH * s > vh + 1) s = vh / newSH;   // extra-wide screens only: fit by height instead
+      if (!stageSized || Math.abs(newSH - SH) >= 4) {
+        SH = newSH;
+        GROUND_Y = SH - 160;
+        HIP_GROUND = GROUND_Y - META.hipToFoot * S;
+        stageEl.style.height = SH + 'px';
+        sizeCanvas();
+        stageSized = true;
+      }
       stageFitEl.style.width = (SW * s) + 'px';
       stageFitEl.style.height = (SH * s) + 'px';
       stageEl.style.transform = 'scale(' + s + ')';
-      // Keep the 🔊/🛟 edge dots + LIVE popover clear of the vertical
-      // announcement strip: the strip occupies stage x 856-892, i.e. up to
-      // 44 stage px in from the right edge -> (44*s) device px inside
-      // #stage-fit; park the dots just left of it with a 6px gap.
-      const stripClear = 44 * s + 6;
-      const mc = $('music-chip'), lc = $('live-chip'), lp = $('live-pop');
-      if (mc) mc.style.right = stripClear + 'px';
-      if (lc) lc.style.right = stripClear + 'px';
-      if (lp) lp.style.right = (stripClear + 26) + 'px';
     }
     window.addEventListener('resize', fitStage);
     window.addEventListener('orientationchange', fitStage);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
     fitStage();
+
+    // ---- Top ticker alternation (user order): the gift-guide text and the
+    // announcement text take turns in the SAME top ticker slot — one full
+    // scroll pass each, same style, matched px/s speed. The swap happens
+    // exactly on the visible track's animationiteration boundary, where
+    // translateX(0) is pixel-identical to translateX(-50%) (two identical
+    // halves), so the incoming track starts seamlessly — no jump, no gap.
+    const tickA = $('tick-a'), tickB = $('tick-b');
+    let tickCur = 'A';
+    function tickDurations() {
+      if (!tickA || !tickB) return;
+      const prevDisp = tickB.style.display, prevVis = tickB.style.visibility;
+      tickB.style.display = 'flex'; tickB.style.visibility = 'hidden';
+      const hA = tickA.scrollWidth / 2, hB = tickB.scrollWidth / 2;
+      tickB.style.display = prevDisp; tickB.style.visibility = prevVis;
+      if (hA > 0 && hB > 0) tickB.style.animationDuration = (42 * hB / hA).toFixed(2) + 's';
+    }
+    function tickSwap() {
+      if (!tickA || !tickB) return;
+      if (tickCur === 'A') { tickA.style.display = 'none'; tickB.style.display = 'flex'; tickCur = 'B'; }
+      else { tickB.style.display = 'none'; tickA.style.display = 'flex'; tickCur = 'A'; }
+    }
+    if (tickA && tickB) {
+      tickA.addEventListener('animationiteration', () => { if (tickCur === 'A') tickSwap(); });
+      tickB.addEventListener('animationiteration', () => { if (tickCur === 'B') tickSwap(); });
+      tickDurations();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(tickDurations);
+    }
     const fmtPct = h => (h / POLE_HEIGHT * 100).toFixed(0);
     const fmtM = h => (h / POLE_HEIGHT * 10).toFixed(1);
 
@@ -2030,6 +2038,18 @@
     const queueMoreEl = document.createElement('div');
     queueMoreEl.className = 'queue-more'; queueMoreEl.style.display = 'none';
     labelLayer.appendChild(queueMoreEl);
+    // Waiting DEMOS (user order): a demo identity that is not currently
+    // seated on a pole stands visibly at the pole bases as a mini idle
+    // puppet — the reserve pool made visible. Derived live from the seats
+    // (usedDemos), so a demo displaced by a viewer swap simply appears in
+    // the ground row, and fillPole() still prefers viewers first.
+    const demoWait = RACERS.map((r, i) => ({ lag: null, phaseOff: i * 0.73 + 0.4, tagEl: null, tagX: 0, tagY: 0 }));
+    demoWait.forEach((dw, d) => {
+      const el = document.createElement('div');
+      el.className = 'queue-tag demo'; el.textContent = RACERS[d].name; el.style.display = 'none';
+      labelLayer.appendChild(el); dw.tagEl = el;
+    });
+    let groundItems = [];   // last ground-row lineup, set by drawQueue() for the tag pass
 
     // climber tags
     racers.forEach(r => {
@@ -2143,15 +2163,15 @@
           }
         } else if (q.tagEl) { q.tagEl.remove(); q.tagEl = null; }
       });
-      [...labelLayer.querySelectorAll('.queue-tag')].forEach(el => {
-        if (!queue.some(q => q.tagEl === el)) el.remove(); // orphan (swapped in)
+      [...labelLayer.querySelectorAll('.queue-tag:not(.demo)')].forEach(el => {
+        if (!queue.some(q => q.tagEl === el)) el.remove(); // orphan (swapped in) — demo tags are managed separately
       });
       const extra = queue.length - QUEUE_MAX_SHOW;
       if (extra > 0) {
         queueMoreEl.style.display = 'block';
         queueMoreEl.textContent = '+' + extra + ' စောင့်နေ';
-        queueMoreEl.style.left = (806 / SW * 100) + '%';
-        queueMoreEl.style.top = (1050 / SH * 100) + '%';
+        queueMoreEl.style.left = (846 / SW * 100) + '%';
+        queueMoreEl.style.top = ((GROUND_Y - 190) / SH * 100) + '%';
       } else queueMoreEl.style.display = 'none';
     }
     function fillPole(r) {
@@ -3021,29 +3041,54 @@
       r.lagN = r.lag; r.lag = P;
     }
 
-    // Waiting viewers stand at the pole bases as mini puppets in the idle
-    // take (small, on the ground strip — never over the poles/climbers).
+    // Ground row at the pole bases: waiting VIEWERS (gold tags, FIFO order)
+    // followed by waiting DEMOS (plain tags) — mini puppets in the idle
+    // take on the ground strip, never over the poles/climbers or the gift
+    // bar. One centred row: 80px slots around the stage centre, so any
+    // count (0..11) stays tidy. Turn order is untouched — this is purely
+    // the visible reserve pool + queue.
+    function groundLineup() {
+      const seated = new Set();
+      racers.forEach(r => { if (r.occ && r.occ.kind === 'demo') seated.add(r.occ.demo); });
+      const items = [];
+      queue.slice(0, QUEUE_MAX_SHOW).forEach(q => items.push({ kind: 'viewer', q }));
+      for (let d = 0; d < RACERS.length; d++) if (!seated.has(d)) items.push({ kind: 'demo', demo: d });
+      const startX = (SW - (items.length - 1) * 80) / 2;
+      items.forEach((it, i) => { it.x = startX + i * 80; });
+      return items;
+    }
     function drawQueue(Tnow) {
-      const n = Math.min(queue.length, QUEUE_MAX_SHOW);
-      for (let i = 0; i < n; i++) {
-        const q = queue[i];
-        const { pts, vis } = sampleTake(TAKES.idle, Tnow * 0.9 + q.phaseOff, true);
+      groundItems = groundLineup();
+      for (const it of groundItems) {
+        const isV = it.kind === 'viewer';
+        const st = isV ? it.q : demoWait[it.demo];
+        const design = isV ? it.q.design : DESIGNS[it.demo];
+        const { pts, vis } = sampleTake(TAKES.idle, Tnow * 0.9 + st.phaseOff, true);
         const P = framePoints(pts, vis);
-        const s = S * 0.55 * q.design.h;
-        const R = { design: q.design, s, ax: QUEUE_X[i], ay: (GROUND_Y + 16) - META.hipToFoot * s, dazed: 0 };
+        const s = S * 0.55 * design.h;
+        const R = { design, s, ax: it.x, ay: (GROUND_Y + 16) - META.hipToFoot * s, dazed: 0 };
         drawPuppetFar(ctx, P, R);
-        drawPuppetNear(ctx, P, q.lag, R, Tnow);
-        q.lag = P;
-        q.tagX = QUEUE_X[i] + P.nose[0] * s;
-        q.tagY = R.ay + P.nose[1] * s - 14;
+        drawPuppetNear(ctx, P, st.lag, R, Tnow);
+        st.lag = P;
+        st.tagX = it.x + P.nose[0] * s;
+        st.tagY = R.ay + P.nose[1] * s - 14;
       }
     }
     function updateQueueTags() {
       queue.forEach((q, i) => {
-        if (!q.tagEl) return;
-        const tx = clamp(q.tagX || QUEUE_X[i], 54, SW - 54); // keep wide name tags on-stage
+        if (!q.tagEl || i >= QUEUE_MAX_SHOW) return;
+        const tx = clamp(q.tagX || SW / 2, 54, SW - 54); // keep wide name tags on-stage
         q.tagEl.style.left = (tx / SW * 100) + '%';
         q.tagEl.style.top = ((q.tagY || (GROUND_Y - 170)) / SH * 100) + '%';
+      });
+      demoWait.forEach((dw, d) => {
+        if (!dw.tagEl) return;
+        const it = groundItems.find(g => g.kind === 'demo' && g.demo === d);
+        dw.tagEl.style.display = it ? 'block' : 'none';
+        if (!it) return;
+        const tx = clamp(dw.tagX || it.x, 54, SW - 54);
+        dw.tagEl.style.left = (tx / SW * 100) + '%';
+        dw.tagEl.style.top = ((dw.tagY || (GROUND_Y - 170)) / SH * 100) + '%';
       });
     }
 
@@ -3100,7 +3145,7 @@
       racers.forEach((r, i) => {
         const x = POLE_X[i];
         const bagGone = winner === r && r.stateT > META.winGrabFrame / TAKES.win.fps;
-        drawPoleScene(ctx, x, POLE_TOP, GROUND_Y + 6, !bagGone);
+        drawPoleScene(ctx, x, POLE_TOP, GROUND_Y + 6, !bagGone, i === racers.length - 1 ? -1 : 1);
         // splash ring at the pole base while slipping
         if (r.state === 'slip') {
           ctx.strokeStyle = 'rgba(160,220,255,0.7)';
@@ -3184,6 +3229,26 @@
         if (typeof onOff === 'boolean' && speakReader.on !== onOff && btn) btn.click();
         return speakReader.on;
       },
+      tick() {
+        return {
+          cur: tickCur,
+          aDisp: tickA ? (tickA.style.display || 'flex') : null,
+          bDisp: tickB ? (tickB.style.display || 'flex') : null,
+          durA: tickA ? getComputedStyle(tickA).animationDuration : null,
+          durB: tickB ? (tickB.style.animationDuration || getComputedStyle(tickB).animationDuration) : null
+        };
+      },
+      tickSwap() { tickSwap(); return tickCur; },
+      layout() {
+        const r = stageEl.getBoundingClientRect();
+        return {
+          SH, GROUND_Y, vw: window.innerWidth, vh: window.innerHeight,
+          rect: { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) },
+          canvasW: canvas.width, canvasH: canvas.height,
+          poleX: POLE_X.slice()
+        };
+      },
+      ground() { return groundItems.map(it => it.kind === 'viewer' ? 'V:' + it.q.name : 'D:' + RACERS[it.demo].name); },
       state() {
         return {
           heights: racers.map(r => +r.height.toFixed(2)),
